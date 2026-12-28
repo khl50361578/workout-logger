@@ -715,11 +715,19 @@
             <input type="number" min="0" id="inpCardioMin" class="num" placeholder="안 하면 비워두기" />
           </div>
           <div class="field">
-            <label for="inpCardioNote">속도/경사/평균 심박</label>
-            <input type="text" id="inpCardioNote" placeholder="4.2km/h · 1% · 116bpm" />
+            <label for="inpCardioNote">속도 / 경사</label>
+            <input type="text" id="inpCardioNote" placeholder="4.2km/h · 1%" />
+          </div>
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="inpCardioHr">유산소 평균 심박 (bpm)</label>
+            <input type="number" inputmode="numeric" min="30" max="230" id="inpCardioHr" class="num" placeholder="기구나 시계에 나온 평균값" />
           </div>
         </div>
         <div class="cardio-skip-note" id="cardioSkipNote" style="display:none;">오늘 유산소 미진행 (최종 반영·복사에서 제외됨)</div>
+        <div class="memo-wrap field">
+          <label for="inpRestHr">안정 시 맥박 (기상 직후 1분, 선택)</label>
+          <input type="number" inputmode="numeric" min="30" max="230" id="inpRestHr" class="num" placeholder="공복 체중 잴 때 함께 재기" />
+        </div>
         <div class="memo-wrap field">
           <label for="inpMemo">컨디션 메모 (선택)</label>
           <input type="text" id="inpMemo" placeholder="예: 수면 7시간 · 어깨 컨디션 좋음" />
@@ -770,7 +778,7 @@
         <div class="kpi-card">
           <div class="kpi-label">최근 공복</div>
           <div class="kpi-val num" id="kpiWeight">-</div>
-          <div class="kpi-sub" id="kpiGoalBandSub">목표 91.5~92.5</div>
+          <div class="kpi-sub" id="kpiGoalBandSub">목표 -</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">누적 세션</div>
@@ -780,7 +788,7 @@
         <div class="kpi-card">
           <div class="kpi-label">목표까지</div>
           <div class="kpi-val num" id="kpiRemain">-</div>
-          <div class="kpi-sub" id="kpiGoalTargetSub">92.0kg 기준</div>
+          <div class="kpi-sub" id="kpiGoalTargetSub">-</div>
         </div>
       </div>
 
@@ -835,7 +843,7 @@
         <div class="card-title-row">
           <div class="card-title">공복 체중 추이</div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <div class="card-sub" id="weightChartGoalSub">목표 밴드 91.5~92.5kg</div>
+            <div class="card-sub" id="weightChartGoalSub">목표 밴드 -</div>
             <button type="button" class="mini-link-btn" id="btnEditGoal" title="목표 체중 밴드 편집">⚙ 목표</button>
           </div>
         </div>
@@ -846,6 +854,19 @@
           <span class="legend-item"><span class="legend-line" style="background:#38bdf8;"></span>인바디</span>
         </div>
         <div class="chart-wrap" id="weightChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">맥박 추이</div>
+          <div class="card-sub">최근 20회</div>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-line" style="background:#f472b6;"></span>안정 시</span>
+          <span class="legend-item"><span class="legend-line" style="background:#38bdf8;"></span>유산소 평균</span>
+        </div>
+        <div class="chart-wrap" id="pulseChart"></div>
+        <div id="pulseNote" style="font-size:12px;line-height:1.55;margin-top:8px;color:var(--muted);"></div>
       </div>
 
       <div class="card">
@@ -1171,10 +1192,9 @@
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
-  const DEFAULT_GOAL = { label: '12월 말 목표', min: 91.5, max: 92.5, target: 92.0 };
+  const DEFAULT_GOAL = { label: '1월 말 목표', min: 90.5, max: 91.5, target: 91.0 };
   const GOAL_PRESETS = [
-    { label: '12월 말 목표', min: 91.5, max: 92.5, target: 92.0 },
-    { label: '1월 목표', min: 88.5, max: 89.5, target: 89.0 },
+    { label: '1월 말 목표', min: 90.5, max: 91.5, target: 91.0 },
     { label: '1차 목표', min: 84.5, max: 85.5, target: 85.0 },
     { label: 'BMI25 목표', min: 74.3, max: 75.3, target: 74.8 },
     { label: '최종 목표', min: 68.3, max: 69.3, target: 68.8 }
@@ -1253,7 +1273,7 @@
 
   const DEFAULT_CHECK_ITEMS = [
     { key: 'water25', label: '물 2.5L 달성' },
-    { key: 'noWaterAfter5', label: '05:00 이후 수분 제한' },
+    { key: 'noWaterAfter5', label: '05:00 이후 수분 제한 (운동 중 제외)' },
     { key: 'lowSugarSauce', label: '저당 시오다래 1큰술 이하' }
   ];
   const CHECK_SUGGESTIONS = [
@@ -1351,6 +1371,27 @@
   function isNonWorkoutSession(h) {
     return Boolean(h && (h.sessionType === 'rest' || h.sessionType === 'missed' || h.split === 'Weight'));
   }
+  function validHr(v) {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && n >= 30 && n <= 230 ? n : 0;
+  }
+  // 유산소 심박은 메모 끝에 '133bpm'으로 저장해 예전 기록·시트와 같은 형식을 쓴다
+  function noteHr(note) {
+    const m = String(note || '').match(/(\d{2,3})\s*bpm/i);
+    return m ? validHr(m[1]) : 0;
+  }
+  function noteWithoutHr(note) {
+    return String(note || '').replace(/\s*[·,/]?\s*\d{2,3}\s*bpm/ig, '').trim();
+  }
+  function buildCardioNote() {
+    const raw = $id('inpCardioNote') ? $id('inpCardioNote').value : '';
+    const hr = validHr($id('inpCardioHr') ? $id('inpCardioHr').value : 0) || noteHr(raw);
+    return [noteWithoutHr(raw), hr ? `${hr}bpm` : ''].filter(Boolean).join(' · ');
+  }
+  function setCardioInputs(note, withHr) {
+    if ($id('inpCardioNote')) $id('inpCardioNote').value = noteWithoutHr(note);
+    if ($id('inpCardioHr')) $id('inpCardioHr').value = withHr && noteHr(note) ? noteHr(note) : '';
+  }
   function sanitizeHistoryItem(h) {
     if (!h || typeof h !== 'object') return null;
     const date = typeof h.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.date.trim()) ? h.date.trim() : todayISO();
@@ -1375,7 +1416,10 @@
       if (v) checkLabels[k] = v;
     });
     const memo = typeof h.memo === 'string' ? h.memo.trim() : '';
-    return { date, split, sessionType, weight, cardioMin, cardioNote, exercises, preset, checks, checkLabels, memo };
+    const out = { date, split, sessionType, weight, cardioMin, cardioNote, exercises, preset, checks, checkLabels, memo };
+    const restHr = validHr(h.restHr);
+    if (restHr) out.restHr = restHr;
+    return out;
   }
   function sanitizeHistory(arr) {
     return Array.isArray(arr) ? arr.map(sanitizeHistoryItem).filter(Boolean) : [];
@@ -1642,6 +1686,8 @@
         weight: $id('inpWeight') ? $id('inpWeight').value : '',
         cardioMin: $id('inpCardioMin') ? $id('inpCardioMin').value : '',
         cardioNote: $id('inpCardioNote') ? $id('inpCardioNote').value : '',
+        cardioHr: $id('inpCardioHr') ? $id('inpCardioHr').value : '',
+        restHr: $id('inpRestHr') ? $id('inpRestHr').value : '',
         memo: $id('inpMemo') ? $id('inpMemo').value : '',
         cardioSkipped,
         preset: routinePreset,
@@ -1666,6 +1712,8 @@
     cardioSkipped = false;
     renderCardioToggleUI();
     if (inpMemo) inpMemo.value = '';
+    if ($id('inpCardioHr')) $id('inpCardioHr').value = '';
+    if ($id('inpRestHr')) $id('inpRestHr').value = '';
     if (resetUI) {
       workoutState = loadInitialWorkoutState();
       routinePreset = 'standard';
@@ -1673,7 +1721,8 @@
       checkItems.forEach(c => { dailyChecks[c.key] = false; });
       if (inpWeight) inpWeight.value = latestWeightText();
       if (inpCardioMin) inpCardioMin.value = 30;
-      if (inpCardioNote) inpCardioNote.value = '4.2km/h · 1% · 116bpm';
+      setCardioInputs('4.2km/h · 1%', false);
+      if ($id('inpRestHr')) $id('inpRestHr').value = '';
       document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'standard'));
       setText('presetDesc', '표준 볼륨 · 권장 휴식 · 유산소 30분');
       renderCheckChips();
@@ -3176,7 +3225,9 @@
       : (todaySaved ? Number(todaySaved.weight).toFixed(1) : latestWeightText());
   }
   if (inpCardioMin) inpCardioMin.value = restoredDraft && restoredDraft.cardioMin !== '' ? restoredDraft.cardioMin : 30;
-  if (inpCardioNote) inpCardioNote.value = restoredDraft && restoredDraft.cardioNote ? restoredDraft.cardioNote : '4.2km/h · 1% · 116bpm';
+  setCardioInputs(restoredDraft && restoredDraft.cardioNote ? restoredDraft.cardioNote : '4.2km/h · 1%', false);
+  if ($id('inpCardioHr')) $id('inpCardioHr').value = restoredDraft && restoredDraft.cardioHr ? restoredDraft.cardioHr : '';
+  if ($id('inpRestHr')) $id('inpRestHr').value = restoredDraft && restoredDraft.restHr ? restoredDraft.restHr : '';
   if (inpMemo) inpMemo.value = restoredDraft && restoredDraft.memo ? restoredDraft.memo : '';
 
   function renderCardioToggleUI() {
@@ -3198,7 +3249,7 @@
   });
   renderCardioToggleUI();
 
-  [inpWeight, inpCardioMin, inpCardioNote, inpMemo].forEach(el => {
+  [inpWeight, inpCardioMin, inpCardioNote, inpMemo, $id('inpCardioHr'), $id('inpRestHr')].forEach(el => {
     if (el) el.addEventListener('change', () => saveDraft(false));
   });
   onEl('btnClearDraft', 'click', () => {
@@ -3345,7 +3396,7 @@
     if (prevCardio > 0) {
       cardioSkipped = false;
       if (inpCardioMin) inpCardioMin.value = isRec ? Math.min(20, prevCardio) : prevCardio;
-      if (inpCardioNote && prev.cardioNote) inpCardioNote.value = prev.cardioNote;
+      if (prev.cardioNote) setCardioInputs(prev.cardioNote, false);
     } else {
       cardioSkipped = true;
     }
@@ -3608,9 +3659,12 @@
       .filter(h => h && !isNonWorkoutSession(h) && ['Pull', 'Push', 'Legs'].includes(h.split))
       .sort((a, b) => String(b.date).localeCompare(String(a.date)));
     if (!workoutLogs.length) return { next: 'Pull', lastSplit: null, lastDate: null };
+    // 가장 오래 쉰 부위를 추천한다. 한 번도 안 한 부위가 먼저이고, 같으면 Pull→Push→Legs 순서
     const last = workoutLogs[0];
-    const order = { Pull: 'Push', Push: 'Legs', Legs: 'Pull' };
-    return { next: order[last.split] || 'Pull', lastSplit: last.split, lastDate: last.date };
+    const order = { Pull: ['Push', 'Legs', 'Pull'], Push: ['Legs', 'Pull', 'Push'], Legs: ['Pull', 'Push', 'Legs'] }[last.split];
+    const lastOf = sp => (workoutLogs.find(h => h.split === sp) || {}).date || '';
+    const next = order.slice(0, 2).sort((a, b) => lastOf(a).localeCompare(lastOf(b)))[0];
+    return { next, nextLastDate: lastOf(next), lastSplit: last.split, lastDate: last.date };
   }
 
   function inferCompoundExercise(ex) {
@@ -4027,7 +4081,7 @@
     if (hint) {
       const sameSplit = rot.next === activeTab;
       hint.innerHTML = rot.lastSplit
-        ? `<strong>오늘 추천 분할: ${escapeHtml(rot.next)}</strong>직전 운동(${escapeHtml(formatShortDate(rot.lastDate))} ${escapeHtml(rot.lastSplit)}) 기준 다음 순서는 <strong>${escapeHtml(rot.next)}</strong>입니다.${!sameSplit ? ` <button type="button" class="chip-btn" id="btnSwitchRecSplit" style="margin-left:6px;">${escapeHtml(rot.next)} 탭으로 이동</button>` : ' 현재 추천 분할을 보고 있습니다.'}`
+        ? `<strong>오늘 추천 분할: ${escapeHtml(rot.next)}</strong>${rot.nextLastDate ? `마지막으로 한 날이 ${escapeHtml(formatShortDate(rot.nextLastDate))}로 가장 오래 쉰 부위입니다.` : '아직 기록이 없는 부위입니다.'} (직전 운동 ${escapeHtml(formatShortDate(rot.lastDate))} ${escapeHtml(rot.lastSplit)})${!sameSplit ? ` <button type="button" class="chip-btn" id="btnSwitchRecSplit" style="margin-left:6px;">${escapeHtml(rot.next)} 탭으로 이동</button>` : ' 현재 추천 분할을 보고 있습니다.'}`
         : `<strong>오늘 추천 분할: Pull</strong>저장된 기록이 없어 Pull 루틴부터 시작하는 것을 추천합니다.`;
       onEl('btnSwitchRecSplit', 'click', () => {
         const tabBtn = document.querySelector(`.tab-btn[data-tab="${rot.next}"]`);
@@ -4216,6 +4270,10 @@
   onEl('tStop', 'click', stopTimer);
 
   function commitWorkoutSave(record, replaceIdx) {
+    const typedHr = validHr($id('inpRestHr') ? $id('inpRestHr').value : 0);
+    const keptHr = (history[replaceIdx] && history[replaceIdx].restHr)
+      || (history.find(h => h && h.date === record.date && h.split === 'Weight') || {}).restHr;
+    if (typedHr || keptHr) record.restHr = typedHr || keptHr;
     if (Number.isInteger(replaceIdx) && replaceIdx >= 0 && replaceIdx < history.length) {
       history[replaceIdx] = record;
     } else {
@@ -4234,6 +4292,7 @@
     targetWeight = getLatestWeight();
     renderRecommendedSplitBadge();
     if (record.split === 'Weight') {
+      if ($id('inpRestHr')) $id('inpRestHr').value = '';
       saveDraft(false);
       showToast(`${record.date} 공복 체중(${record.weight.toFixed(1)}kg) 저장 완료!`);
     } else {
@@ -4260,9 +4319,11 @@
 
   // 아침에 운동을 먼저 저장하고 저녁 기상 후 체중을 재는 날: 새 기록을 만들지 않고 그날 운동 기록의 체중만 바꾼다
   function commitWeightToWorkout(date, weight) {
+    const restHr = validHr($id('inpRestHr') ? $id('inpRestHr').value : 0);
     history.forEach((h, i) => {
-      if (h && h.date === date && h.split !== 'Weight') history[i] = Object.assign({}, h, { weight });
+      if (h && h.date === date && h.split !== 'Weight') history[i] = Object.assign({}, h, { weight }, restHr ? { restHr } : {});
     });
+    if ($id('inpRestHr')) $id('inpRestHr').value = '';
     history = history.filter(h => !(h && h.date === date && h.split === 'Weight'));
     saveJSON(LS_HIST, history);
     stampLocalChanges(true);
@@ -4350,7 +4411,7 @@
     const weight = Number.isFinite(rawW) && rawW > 0 ? Math.round(rawW * 10) / 10 : getLatestWeight();
     const rawCardioMin = cardioSkipped ? 0 : Math.round(safeNum($id('inpCardioMin') ? $id('inpCardioMin').value : 0, 0, 0, 600));
     const cardioMin = rawCardioMin > 0 ? rawCardioMin : 0;
-    const cardioNote = cardioMin > 0 ? ($id('inpCardioNote') ? $id('inpCardioNote').value : '').trim() : '';
+    const cardioNote = cardioMin > 0 ? buildCardioNote() : '';
     const selectedItems = getActiveExercisesForSave(items);
     if (selectedItems.length === 0 && cardioMin === 0) {
       showToast('포함된 운동이나 유산소가 없습니다. 종목을 되돌리거나 체중만 저장을 이용해 주세요.');
@@ -4427,7 +4488,7 @@
     const weight = ($id('inpWeight') && $id('inpWeight').value) || '-';
     const rawCardioMin = cardioSkipped ? 0 : Math.round(safeNum($id('inpCardioMin') ? $id('inpCardioMin').value : 0, 0, 0, 600));
     const cardioMin = rawCardioMin > 0 ? rawCardioMin : 0;
-    const cardioNote = cardioMin > 0 ? ($id('inpCardioNote') ? $id('inpCardioNote').value : '').trim() : '';
+    const cardioNote = cardioMin > 0 ? buildCardioNote() : '';
     const presetLabel = routinePreset === 'recovery' ? '회복·단축' : '표준';
     const totalVol = calcSessionVolume(items);
     const checkSummary = checkItems.length
@@ -4678,6 +4739,73 @@
     } else fallbackCopy(text);
   });
 
+  function cardioPace(note) {
+    const v = String(note || '').match(/([\d.]+)\s*km/i);
+    const g = String(note || '').match(/([\d.]+)\s*%/);
+    return v && g ? `${Number(v[1])}|${Number(g[1])}` : '';
+  }
+  // 병원에 연락할 시점을 놓치지 않기 위한 참고 문구. 진단 기준이 아니다.
+  function buildPulseNotes(sorted) {
+    const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+    const notes = [];
+    const rest = sorted.filter(h => validHr(h.restHr));
+    if (rest.length) {
+      const cur = rest[rest.length - 1];
+      const recent = rest.slice(-3);
+      const base = rest.slice(0, -3).slice(-7);
+      let warn = '';
+      if (cur.restHr >= 100) {
+        warn = '100회 이상입니다. 오늘 운동은 쉬고, 계속 높거나 두근거리면 병원에 문의하세요.';
+      } else if (base.length >= 3 && recent.every(h => h.restHr >= avg(base.map(b => b.restHr)) + 10)) {
+        warn = `3번 연속 평소(${Math.round(avg(base.map(b => b.restHr)))}회)보다 10회 이상 높습니다. 병원에 문의하세요.`;
+      }
+      notes.push({ warn: Boolean(warn), text: `안정 시 ${cur.restHr}회 (${formatShortDate(cur.date)}). ${warn}` });
+    }
+    const cardio = sorted.filter(h => safeNum(h.cardioMin, 0) > 0 && noteHr(h.cardioNote));
+    if (cardio.length) {
+      const cur = cardio[cardio.length - 1];
+      const hr = noteHr(cur.cardioNote);
+      const pace = cardioPace(cur.cardioNote);
+      const same = pace ? cardio.slice(0, -1).filter(h => cardioPace(h.cardioNote) === pace).slice(-5) : [];
+      const diff = same.length ? hr - Math.round(avg(same.map(h => noteHr(h.cardioNote)))) : 0;
+      const cmp = same.length ? `같은 속도·경사 이전 평균보다 ${diff >= 0 ? '+' : ''}${diff}회. ` : '비교할 같은 속도·경사 기록이 없습니다. ';
+      notes.push({ warn: diff >= 10, text: `유산소 ${hr}회 (${formatShortDate(cur.date)}). ${cmp}${diff >= 10 ? '다음에는 강도를 낮추고, 계속 높거나 두근거리면 병원에 문의하세요.' : ''}` });
+    }
+    return notes;
+  }
+  function renderPulseCard(sorted) {
+    const box = $id('pulseChart');
+    const note = $id('pulseNote');
+    if (!box || !note) return;
+    const pts = sorted.map(h => ({ date: h.date, rest: validHr(h.restHr), cardio: safeNum(h.cardioMin, 0) > 0 ? noteHr(h.cardioNote) : 0 }))
+      .filter(p => p.rest || p.cardio).slice(-20);
+    if (!pts.length) {
+      box.innerHTML = '<div class="empty-state">안정 시 맥박이나 유산소 심박을 입력하면 여기에 표시됩니다.</div>';
+      note.textContent = '';
+      return;
+    }
+    const all = pts.flatMap(p => [p.rest, p.cardio]).filter(Boolean);
+    const lo = Math.floor((Math.min(...all) - 5) / 10) * 10;
+    const hi = Math.ceil((Math.max(...all) + 5) / 10) * 10;
+    const W = 340, H = 150, L = 30, R = 28, T = 12, B = 22;
+    const x = i => pts.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1);
+    const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
+    const grid = [lo, Math.round((lo + hi) / 2), hi].map(v =>
+      `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,0.07)"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end" font-size="9" fill="#8b93a7">${v}</text>`).join('');
+    const line = (key, color) => {
+      const own = pts.map((p, i) => ({ v: p[key], i })).filter(o => o.v);
+      if (!own.length) return '';
+      const end = own[own.length - 1];
+      return `<polyline fill="none" stroke="${color}" stroke-width="2" points="${own.map(o => `${x(o.i).toFixed(1)},${y(o.v).toFixed(1)}`).join(' ')}"/>`
+        + own.map(o => `<circle cx="${x(o.i).toFixed(1)}" cy="${y(o.v).toFixed(1)}" r="3" fill="${color}"/>`).join('')
+        + `<text x="${(x(end.i) + 6).toFixed(1)}" y="${(y(end.v) + 3).toFixed(1)}" font-size="10" font-weight="700" fill="${color}">${end.v}</text>`;
+    };
+    const ends = pts.length > 1 ? [0, pts.length - 1] : [0];
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="안정 시 맥박과 유산소 평균 심박 추이">${grid}${line('cardio', '#38bdf8')}${line('rest', '#f472b6')}${ends.map(i => `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#8b93a7">${formatShortDate(pts[i].date)}</text>`).join('')}</svg>`;
+    note.innerHTML = buildPulseNotes(sorted).map(n => `<div style="margin-top:3px;${n.warn ? 'color:#fbbf24;' : ''}">${escapeHtml(n.text)}</div>`).join('')
+      + '<div style="margin-top:5px;font-size:11px;color:var(--subtle);">진단 기준이 아닌 참고용 안내입니다.</div>';
+  }
+
   function renderTrend() {
     const indexed = history.map((item, origIdx) => ({ item, origIdx }));
     const sortedEntries = indexed.slice().sort((a, b) => String(a.item.date).localeCompare(String(b.item.date)));
@@ -4694,6 +4822,7 @@
     renderWeeklySummary();
     renderCalendar();
     renderWeightChart(sorted);
+    renderPulseCard(sorted);
     populateExSelect();
     renderExChart(sorted);
     renderHistoryList(sortedEntries.slice().reverse());
@@ -5051,13 +5180,14 @@
     if (inpDate) inpDate.value = rec.date || todayISO();
     if (inpWeight) inpWeight.value = safeNum(rec.weight, getLatestWeight()).toFixed(1);
     if (inpMemo) inpMemo.value = rec.memo || '';
+    if ($id('inpRestHr')) $id('inpRestHr').value = rec.restHr || '';
     checkItems.forEach(c => { dailyChecks[c.key] = Boolean(rec.checks && rec.checks[c.key]); });
     renderCheckChips();
     if (!isRest) {
       const cMin = Math.round(safeNum(rec.cardioMin, 0, 0, 600));
       cardioSkipped = cMin <= 0;
       if (inpCardioMin) inpCardioMin.value = cMin > 0 ? cMin : '';
-      if (inpCardioNote) inpCardioNote.value = rec.cardioNote || '';
+      setCardioInputs(rec.cardioNote, true);
       renderCardioToggleUI();
       if (rec.preset === 'recovery' || rec.preset === 'standard') {
         routinePreset = rec.preset;
@@ -5464,12 +5594,32 @@
     "}",
     "function writeBackup_(ss, data) {",
     "  var bak = ss.getSheetByName(\"RawBackup\") || ss.insertSheet(\"RawBackup\");",
-    "  var text = JSON.stringify(data), size = 45000, parts = [text.slice(0, size)];",
-    "  for (var i = size; i < text.length; i += size) parts.push(\"~\" + text.slice(i, i + size));",
+    "  var parts = splitCells_(JSON.stringify(data));",
     "  while (parts.length < bak.getLastColumn()) parts.push(\"\");",
     "  if (bak.getMaxColumns() < parts.length) bak.insertColumnsAfter(bak.getMaxColumns(), parts.length - bak.getMaxColumns());",
     "  bak.getRange(1, 1, 1, parts.length).setValues([parts]);",
     "  bak.getRange(\"A2\").setValue(new Date().toISOString());",
+    "}",
+    "// 하루에 한 번, 그날 첫 변경 직전 상태를 DailyBackup 탭에 남긴다(최근 14일). A열 이름, B열부터 스냅샷 조각",
+    "function splitCells_(text) {",
+    "  var size = 45000, parts = [text.slice(0, size)];",
+    "  for (var i = size; i < text.length; i += size) parts.push(\"~\" + text.slice(i, i + size));",
+    "  return parts;",
+    "}",
+    "function dailyBackup_(ss, before) {",
+    "  if (!before || !Array.isArray(before.history) || !before.history.length) return;",
+    "  var label = Utilities.formatDate(new Date(), \"Asia/Seoul\", \"yyyy-MM-dd\") + \" 첫 변경 전\";",
+    "  var sh = ss.getSheetByName(\"DailyBackup\") || ss.insertSheet(\"DailyBackup\");",
+    "  var rows = sh.getLastRow() ? sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues() : [];",
+    "  rows = rows.filter(function (r) { return r[0]; });",
+    "  if (rows.some(function (r) { return String(r[0]) === label; })) return;",
+    "  rows.unshift([label].concat(splitCells_(JSON.stringify(before))));",
+    "  rows = rows.slice(0, 14);",
+    "  var width = Math.max.apply(null, rows.map(function (r) { return r.length; }));",
+    "  rows = rows.map(function (r) { r = r.slice(); while (r.length < width) r.push(\"\"); return r; });",
+    "  if (sh.getMaxColumns() < width) sh.insertColumnsAfter(sh.getMaxColumns(), width - sh.getMaxColumns());",
+    "  sh.clearContents();",
+    "  sh.getRange(1, 1, rows.length, width).setValues(rows);",
     "}",
     "function writeTable_(ss, name, rows) {",
     "  var sh = ss.getSheetByName(name) || ss.insertSheet(name);",
@@ -5483,14 +5633,16 @@
     "    if (!checkToken_(raw.token)) return out_({ ok: false, error: \"unauthorized\" });",
     "    lock.waitLock(15000);",
     "    var ss = SpreadsheetApp.getActiveSpreadsheet();",
-    "    var data = mergeSyncData(readBackup_(ss), raw);",
+    "    var before = readBackup_(ss);",
+    "    try { dailyBackup_(ss, before); } catch (backupErr) {} // 백업 실패가 기록 저장을 막지 않게 한다",
+    "    var data = mergeSyncData(before, raw);",
     "    data.exportedAt = new Date().toISOString();",
     "    writeBackup_(ss, data);",
-    "    var rows = [[\"날짜\", \"분할\", \"유형\", \"공복체중(kg)\", \"유산소(분)\", \"유산소메모\", \"종목수\", \"종목상세\", \"메모\"]];",
+    "    var rows = [[\"날짜\", \"분할\", \"유형\", \"공복체중(kg)\", \"유산소(분)\", \"유산소메모\", \"종목수\", \"종목상세\", \"메모\", \"안정맥박\"]];",
     "    data.history.forEach(function (h) {",
     "      var exs = Array.isArray(h.exercises) ? h.exercises : [];",
     "      var exTxt = exs.map(function (x) { return x.name + \" \" + x.w + \"kg \" + x.s + \"x\" + x.r; }).join(\" / \");",
-    "      rows.push([h.date || \"\", h.split || \"\", h.sessionType || \"workout\", h.weight || \"\", h.cardioMin || 0, h.cardioNote || \"\", exs.length, exTxt, h.memo || \"\"]);",
+    "      rows.push([h.date || \"\", h.split || \"\", h.sessionType || \"workout\", h.weight || \"\", h.cardioMin || 0, h.cardioNote || \"\", exs.length, exTxt, h.memo || \"\", h.restHr || \"\"]);",
     "    });",
     "    writeTable_(ss, \"WorkoutLogs\", rows);",
     "    if (data.inbodyHistory.length) {",
