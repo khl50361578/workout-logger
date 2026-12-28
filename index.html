@@ -418,6 +418,13 @@
     width: 44px; background: transparent; border: 0; color: var(--text);
     text-align: center; font-size: 15px; font-weight: 700; padding: 0; outline: none;
   }
+  .stepper { min-width: 0; }
+  .stepper-ctrl { min-width: 0; }
+  .stepper .step-val { flex: 1 1 0; width: 0; min-width: 0; }
+  .stepper .step-btn { flex: 0 0 auto; }
+  .step-val { -moz-appearance: textfield; appearance: textfield; }
+  .step-val::-webkit-inner-spin-button, .step-val::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  @media (max-width: 400px) { .inputs-3 { gap: 6px; } .stepper { padding: 6px 2px; } .stepper .step-btn { width: 27px; } }
 
   .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
   .kpi-card {
