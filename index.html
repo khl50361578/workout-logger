@@ -1190,22 +1190,26 @@
 
   const ROUTINES = {
     Pull: [
-      { id: 'lat', name: '컨버징 랫 풀다운', w: 47, s: 4, r: 12, rest: 90, alts: ['컨버징 랫 풀다운', '와이드 그립 랫 풀다운', '어시스트 풀업 머신'] },
-      { id: 'row', name: '시티드 로우 머신', w: 40, s: 4, r: 12, rest: 90, alts: ['시티드 로우 머신', '체스트 서포티드 로우', '케이블 시티드 로우'] },
-      { id: 'reardelt', name: '리어 델트 머신', w: 25, s: 3, r: 15, rest: 60, alts: ['리어 델트 머신', '케이블 페이스 풀'] },
-      { id: 'curl', name: '프리처 컬 머신', w: 20, s: 3, r: 12, rest: 60, alts: ['프리처 컬 머신', '케이블 바이셉스 컬', '덤벨 해머 컬'] }
+      { id: 'lat', name: '컨버징 랫 풀다운', w: 53, s: 4, r: 12, rest: 90, alts: ['컨버징 랫 풀다운', '와이드 그립 랫 풀다운', '어시스트 풀업 머신'] },
+      { id: 'chestrow', name: '체스트 시티드 로우', w: 47, s: 3, r: 12, rest: 90, alts: ['체스트 시티드 로우', '시티드 로우 머신', '케이블 시티드 로우'] },
+      { id: 'tbar', name: 'T바로우', w: 25, s: 3, r: 12, rest: 90, alts: ['T바로우', '시티드 로우 머신'] },
+      { id: 'revpec', name: '리버스 펙덱 플라이 머신', w: 25, s: 3, r: 12, rest: 60, alts: ['리버스 펙덱 플라이 머신', '리어 델트 머신', '케이블 페이스 풀'] },
+      { id: 'biceps', name: '바이셉스 머신', w: 30, s: 3, r: 12, rest: 60, alts: ['바이셉스 머신', '프리처 컬 머신', '케이블 바이셉스 컬'] }
     ],
     Push: [
-      { id: 'chest', name: '시티드 체스트 프레스', w: 45, s: 4, r: 12, rest: 90, alts: ['시티드 체스트 프레스', '인클라인 체스트 프레스 머신', '스미스 머신 벤치 프레스'] },
-      { id: 'shoulder', name: '숄더 프레스 머신', w: 30, s: 4, r: 12, rest: 90, alts: ['숄더 프레스 머신', '덤벨 숄더 프레스'] },
+      { id: 'chest', name: '시티드 체스트 프레스', w: 45, s: 4, r: 12, rest: 90, alts: ['시티드 체스트 프레스', '스미스 머신 벤치 프레스'] },
+      { id: 'incline', name: '인클라인 체스트 프레스 머신', w: 35, s: 3, r: 12, rest: 90, alts: ['인클라인 체스트 프레스 머신', '스미스 머신 벤치 프레스'] },
       { id: 'pec', name: '펙 덱 플라이', w: 35, s: 3, r: 15, rest: 60, alts: ['펙 덱 플라이', '케이블 크로스오버'] },
+      { id: 'shoulder', name: '숄더 프레스 머신', w: 30, s: 3, r: 12, rest: 90, alts: ['숄더 프레스 머신', '덤벨 숄더 프레스'] },
+      { id: 'lateral', name: '사이드 레터럴 레이즈 머신', w: 15, s: 3, r: 15, rest: 60, alts: ['사이드 레터럴 레이즈 머신', '사이드 레터럴 레이즈', '케이블 레터럴 레이즈'] },
       { id: 'triceps', name: '케이블 트라이셉스 푸시다운', w: 25, s: 3, r: 15, rest: 60, alts: ['케이블 트라이셉스 푸시다운', '오버헤드 케이블 익스텐션'] }
     ],
     Legs: [
-      { id: 'legpress', name: '시티드 레그 프레스', w: 90, s: 4, r: 12, rest: 120, alts: ['시티드 레그 프레스', '핵 스쿼트 머신', '45도 레그 프레스'] },
-      { id: 'legext', name: '레그 익스텐션', w: 40, s: 3, r: 15, rest: 60, alts: ['레그 익스텐션', '원레그 익스텐션'] },
-      { id: 'legcurl', name: '시티드 레그 컬', w: 35, s: 3, r: 15, rest: 60, alts: ['시티드 레그 컬', '라잉 레그 컬'] },
-      { id: 'calf', name: '카프 레이즈 머신', w: 50, s: 3, r: 15, rest: 60, alts: ['카프 레이즈 머신', '레그 프레스 카프 레이즈'] }
+      { id: 'legpress', name: '시티드 레그 프레스', w: 85, s: 4, r: 12, rest: 90, alts: ['시티드 레그 프레스', '핵 스쿼트 머신', '45도 레그 프레스'] },
+      { id: 'legcurl', name: '시티드 레그 컬', w: 33, s: 3, r: 15, rest: 60, alts: ['시티드 레그 컬', '라잉 레그 컬'] },
+      { id: 'legext', name: '레그 익스텐션', w: 38, s: 3, r: 15, rest: 60, alts: ['레그 익스텐션', '원레그 익스텐션'] },
+      { id: 'abduction', name: '힙 어브덕션 머신', w: 35, s: 3, r: 15, rest: 60, alts: ['힙 어브덕션 머신', '힙 어덕션 머신'] },
+      { id: 'calf', name: '카프 레이즈 머신', w: 45, s: 3, r: 15, rest: 60, alts: ['카프 레이즈 머신', '레그 프레스 카프 레이즈'] }
     ]
   };
 
@@ -1478,6 +1482,11 @@
   }
   let webhookConfig = sanitizeWebhookConfig(loadJSON(LS_WEBHOOK, null));
 
+  // 실제 체중 정보가 하나도 없으면(공개 배포본 첫 실행) 임시값 대신 빈칸을 보여준다
+  function latestWeightText() {
+    const known = history.some(h => h && Number(h.weight) > 0) || !isPlaceholderBody(bodyProfile);
+    return known ? getLatestWeight().toFixed(1) : '';
+  }
   function getLatestWeight() {
     const sorted = history
       .filter(h => Number.isFinite(Number(h.weight)) && Number(h.weight) > 0)
@@ -1654,7 +1663,7 @@
       routinePreset = 'standard';
       dailyChecks = {};
       checkItems.forEach(c => { dailyChecks[c.key] = false; });
-      if (inpWeight) inpWeight.value = getLatestWeight().toFixed(1);
+      if (inpWeight) inpWeight.value = latestWeightText();
       if (inpCardioMin) inpCardioMin.value = 30;
       if (inpCardioNote) inpCardioNote.value = '4.2km/h · 1% · 116bpm';
       document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'standard'));
@@ -3156,7 +3165,7 @@
     const todaySaved = history.slice().reverse().find(h => h && h.date === todayISO() && Number(h.weight) > 0);
     inpWeight.value = restoredDraft && restoredDraft.weight
       ? restoredDraft.weight
-      : (todaySaved ? Number(todaySaved.weight).toFixed(1) : getLatestWeight().toFixed(1));
+      : (todaySaved ? Number(todaySaved.weight).toFixed(1) : latestWeightText());
   }
   if (inpCardioMin) inpCardioMin.value = restoredDraft && restoredDraft.cardioMin !== '' ? restoredDraft.cardioMin : 30;
   if (inpCardioNote) inpCardioNote.value = restoredDraft && restoredDraft.cardioNote ? restoredDraft.cardioNote : '4.2km/h · 1% · 116bpm';
@@ -4241,6 +4250,21 @@
     return prevPool.length ? prevPool[0].h : (fallbackPool.length ? fallbackPool[0].h : null);
   }
 
+  // 아침에 운동을 먼저 저장하고 저녁 기상 후 체중을 재는 날: 새 기록을 만들지 않고 그날 운동 기록의 체중만 바꾼다
+  function commitWeightToWorkout(date, weight) {
+    history.forEach((h, i) => {
+      if (h && h.date === date && h.split !== 'Weight') history[i] = Object.assign({}, h, { weight });
+    });
+    history = history.filter(h => !(h && h.date === date && h.split === 'Weight'));
+    saveJSON(LS_HIST, history);
+    stampLocalChanges(true);
+    targetWeight = getLatestWeight();
+    renderRecommendedSplitBadge();
+    saveDraft(false);
+    showToast(`${date} 운동 기록의 체중을 ${weight.toFixed(1)}kg으로 바꿨습니다.`);
+    triggerAutoSyncIfEnabled();
+  }
+
   function saveWeightOnly() {
     const date = ($id('inpDate') && $id('inpDate').value) || todayISO();
     const rawW = $id('inpWeight') ? parseFloat($id('inpWeight').value) : NaN;
@@ -4263,11 +4287,13 @@
     };
     // If a Weight-only entry already exists for this date, update it silently unless ±1.5kg outlier
     const existingWeightIdx = history.findIndex(h => h && h.date === date && h.split === 'Weight');
-    const refEntry = findWeightRefEntry(date, existingWeightIdx);
+    const workoutIdx = history.findIndex(h => h && h.date === date && h.split !== 'Weight');
+    const commit = () => workoutIdx >= 0 ? commitWeightToWorkout(date, weight) : commitWorkoutSave(record, existingWeightIdx);
+    const refEntry = findWeightRefEntry(date, workoutIdx >= 0 ? workoutIdx : existingWeightIdx);
     const deltaW = refEntry ? Math.round((weight - Number(refEntry.weight)) * 10) / 10 : 0;
     const isOutlier = Boolean(refEntry && Math.abs(deltaW) >= 1.5);
     if (!isOutlier) {
-      commitWorkoutSave(record, existingWeightIdx);
+      commit();
       return;
     }
     const sign = deltaW >= 0 ? '+' : '';
@@ -4278,7 +4304,7 @@
       </div>
     `;
     openConfirmModal('공복 체중 저장 확인', alertHtml, [
-      { label: '이대로 저장', cls: 'btn-primary', onClick: () => commitWorkoutSave(record, existingWeightIdx) },
+      { label: '이대로 저장', cls: 'btn-primary', onClick: commit },
       { label: '취소', cls: 'btn-outline', onClick: null }
     ]);
   }
@@ -4309,6 +4335,10 @@
     if (!Array.isArray(items)) return;
     const date = ($id('inpDate') && $id('inpDate').value) || todayISO();
     const rawW = $id('inpWeight') ? parseFloat($id('inpWeight').value) : NaN;
+    if (!(Number.isFinite(rawW) && rawW > 0) && !latestWeightText()) {
+      showToast('공복 체중(kg)을 먼저 입력해 주세요. 가장 최근에 잰 값이면 됩니다.');
+      return;
+    }
     const weight = Number.isFinite(rawW) && rawW > 0 ? Math.round(rawW * 10) / 10 : getLatestWeight();
     const rawCardioMin = cardioSkipped ? 0 : Math.round(safeNum($id('inpCardioMin') ? $id('inpCardioMin').value : 0, 0, 0, 600));
     const cardioMin = rawCardioMin > 0 ? rawCardioMin : 0;
