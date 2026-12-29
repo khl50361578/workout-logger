@@ -115,6 +115,8 @@
 
   .meta-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .meta-grid .field { min-width: 0; }
+  .sleep-note { margin-top: 8px; font-size: 12px; line-height: 1.5; color: #fbbf24; }
+  .sleep-note button { margin-top: 6px; }
   .field input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; height: 42px; padding-top: 0; padding-bottom: 0; }
   .field input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .field label {
@@ -736,13 +738,20 @@
           </div>
         </div>
         <div class="cardio-skip-note" id="cardioSkipNote" style="display:none;">오늘 유산소 미진행 (최종 반영·복사에서 제외됨)</div>
-        <div class="memo-wrap field">
-          <label for="inpRestHr">안정 시 맥박 (기상 직후 1분, 선택)</label>
-          <input type="number" inputmode="numeric" min="30" max="230" id="inpRestHr" class="num" placeholder="공복 체중 잴 때 함께 재기" />
+        <div class="meta-grid" style="margin-top:10px;">
+          <div class="field">
+            <label for="inpSleep">운동 전 수면 (시간)</label>
+            <input type="number" inputmode="decimal" step="0.5" min="0" max="16" id="inpSleep" class="num" placeholder="예: 6.5" />
+          </div>
+          <div class="field">
+            <label for="inpRestHr">안정 시 맥박 (기상 직후)</label>
+            <input type="number" inputmode="numeric" min="30" max="230" id="inpRestHr" class="num" placeholder="1분간 재기" />
+          </div>
         </div>
+        <div class="sleep-note" id="sleepNote" style="display:none;"></div>
         <div class="memo-wrap field">
           <label for="inpMemo">컨디션 메모 (선택)</label>
-          <input type="text" id="inpMemo" placeholder="예: 수면 7시간 · 어깨 컨디션 좋음" />
+          <input type="text" id="inpMemo" placeholder="예: 어깨 컨디션 좋음" />
         </div>
       </div>
       <div class="preset-row" id="presetBar">
@@ -1201,7 +1210,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20261229i'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20261229j'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -1431,6 +1440,27 @@
   function isNonWorkoutSession(h) {
     return Boolean(h && (h.sessionType === 'rest' || h.sessionType === 'missed' || h.split === 'Weight'));
   }
+  function validSleep(v) {
+    const n = Math.round(Number(v) * 10) / 10;
+    return Number.isFinite(n) && n > 0 && n <= 16 ? n : 0;
+  }
+  function typedSleep() {
+    return validSleep($id('inpSleep') ? $id('inpSleep').value : 0);
+  }
+  // 5시간 미만이면 회복·단축이나 휴식을 권한다
+  function renderSleepNote() {
+    const box = $id('sleepNote');
+    if (!box) return;
+    const h = typedSleep();
+    if (!h || h >= 5) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.style.display = 'block';
+    box.innerHTML = `수면이 5시간 미만입니다. 오늘은 회복·단축으로 줄이거나 쉬는 것을 권합니다. 졸리거나 어지러우면 운동하지 마세요.${routinePreset === 'recovery' ? '' : '<br><button type="button" class="chip-btn" id="btnSleepRecovery">회복·단축 적용</button>'}`;
+    onEl('btnSleepRecovery', 'click', () => {
+      const btn = document.querySelector('[data-preset="recovery"]');
+      if (btn) btn.click();
+      renderSleepNote();
+    });
+  }
   function validHr(v) {
     const n = Math.round(Number(v));
     return Number.isFinite(n) && n >= 30 && n <= 230 ? n : 0;
@@ -1479,6 +1509,8 @@
     const out = { date, split, sessionType, weight, cardioMin, cardioNote, exercises, preset, checks, checkLabels, memo };
     const restHr = validHr(h.restHr);
     if (restHr) out.restHr = restHr;
+    const sleepH = validSleep(h.sleepH);
+    if (sleepH) out.sleepH = sleepH;
     return out;
   }
   function sanitizeHistory(arr) {
@@ -1771,6 +1803,7 @@
         cardioNote: $id('inpCardioNote') ? $id('inpCardioNote').value : '',
         cardioHr: $id('inpCardioHr') ? $id('inpCardioHr').value : '',
         restHr: $id('inpRestHr') ? $id('inpRestHr').value : '',
+        sleepH: $id('inpSleep') ? $id('inpSleep').value : '',
         memo: $id('inpMemo') ? $id('inpMemo').value : '',
         cardioSkipped,
         preset: routinePreset,
@@ -1795,6 +1828,9 @@
     const rest = day.find(h => validHr(h.restHr));
     if ($id('inpMemo')) $id('inpMemo').value = (workout || day[0] || {}).memo || '';
     if ($id('inpRestHr')) $id('inpRestHr').value = rest ? rest.restHr : '';
+    const slept = (workout && workout.sleepH ? workout : null) || day.find(h => validSleep(h.sleepH));
+    if ($id('inpSleep')) $id('inpSleep').value = slept ? slept.sleepH : '';
+    renderSleepNote();
     if ($id('inpCardioHr')) $id('inpCardioHr').value = '';
     if (!workout) return;
     const min = Math.round(safeNum(workout.cardioMin, 0, 0, 600));
@@ -3361,6 +3397,7 @@
   setCardioInputs(restoredDraft && restoredDraft.cardioNote ? restoredDraft.cardioNote : '4.2km/h · 1%', false);
   if ($id('inpCardioHr')) $id('inpCardioHr').value = restoredDraft && restoredDraft.cardioHr ? restoredDraft.cardioHr : '';
   if ($id('inpRestHr')) $id('inpRestHr').value = restoredDraft && restoredDraft.restHr ? restoredDraft.restHr : '';
+  if ($id('inpSleep')) $id('inpSleep').value = restoredDraft && restoredDraft.sleepH ? restoredDraft.sleepH : '';
   if (inpMemo) inpMemo.value = restoredDraft && restoredDraft.memo ? restoredDraft.memo : '';
 
   function renderCardioToggleUI() {
@@ -3387,7 +3424,7 @@
   } else {
     loadSavedDay(todayISO(), true);
     // 이전 버전에서 저장 뒤 비워진 칸만 오늘 기록으로 채운다
-    const keep = ['inpCardioHr', 'inpRestHr', 'inpMemo'].map(id => [id, $id(id) ? $id(id).value : '']);
+    const keep = ['inpCardioHr', 'inpRestHr', 'inpSleep', 'inpMemo'].map(id => [id, $id(id) ? $id(id).value : '']);
     const keepCardio = [inpCardioMin ? inpCardioMin.value : '', inpCardioNote ? inpCardioNote.value : '', cardioSkipped];
     fillDayInputs(todayISO());
     keep.forEach(([id, v]) => { if (v && $id(id)) $id(id).value = v; });
@@ -3395,11 +3432,13 @@
     if (inpCardioNote) inpCardioNote.value = keepCardio[1];
     cardioSkipped = keepCardio[2];
     renderCardioToggleUI();
+    renderSleepNote();
   }
 
-  [inpWeight, inpCardioMin, inpCardioNote, inpMemo, $id('inpCardioHr'), $id('inpRestHr')].forEach(el => {
+  [inpWeight, inpCardioMin, inpCardioNote, inpMemo, $id('inpCardioHr'), $id('inpRestHr'), $id('inpSleep')].forEach(el => {
     if (el) el.addEventListener('change', () => saveDraft(false));
   });
+  onEl('inpSleep', 'input', renderSleepNote);
   onEl('btnClearDraft', 'click', () => {
     openConfirmModal(
       '임시저장 초기화',
@@ -3422,7 +3461,7 @@
     b.classList.toggle('active', b.dataset.preset === routinePreset);
   });
   setText('presetDesc', routinePreset === 'recovery'
-    ? '회복·단축 · 세트 -1 · 휴식 단축 · 유산소 20분'
+    ? '회복·단축 · 세트 -1 · 휴식 그대로 · 유산소 20분'
     : '표준 볼륨 · 권장 휴식 · 유산소 30분');
 
   // Tab navigation
@@ -3522,7 +3561,7 @@
       const baseS = Math.round(safeNum(pe.s, meta ? meta.baseS || meta.s : 3, 1, 20));
       const baseRest = Math.round(safeNum(meta ? (meta.baseRest || meta.rest) : (inferCompoundExercise(pe) ? 90 : 60), 60, 30, 300));
       const appliedS = isRec ? Math.max(2, baseS - 1) : baseS;
-      const appliedRest = isRec ? Math.max(45, baseRest - (baseRest >= 90 ? 30 : 15)) : baseRest;
+      const appliedRest = baseRest;
       return sanitizeRoutineExercise({
         id: meta && meta.id ? meta.id : `prev_${Date.now()}_${idx}`,
         name: pe.name,
@@ -3571,10 +3610,11 @@
     const isRec = routinePreset === 'recovery';
     Object.values(workoutState).forEach(list => {
       list.forEach(ex => {
+        if (isMarked(ex)) return; // 이미 한 종목의 세트 수는 바꾸지 않는다
         const bS = safeNum(ex.baseS, ex.s, 1, 20);
         const bRest = safeNum(ex.baseRest, ex.rest, 30, 300);
         ex.s = isRec ? Math.max(2, bS - 1) : bS;
-        ex.rest = isRec ? Math.max(45, bRest - (bRest >= 90 ? 30 : 15)) : bRest;
+        ex.rest = bRest; // 회복·단축도 휴식은 줄이지 않는다
       });
     });
     if (inpCardioMin && !cardioSkipped) inpCardioMin.value = isRec ? 20 : 30;
@@ -3582,7 +3622,7 @@
       b.classList.toggle('active', b.dataset.preset === routinePreset);
     });
     setText('presetDesc', isRec
-      ? '회복·단축 · 세트 -1 · 휴식 단축 · 유산소 20분'
+      ? '회복·단축 · 세트 -1 · 휴식 그대로 · 유산소 20분'
       : '표준 볼륨 · 권장 휴식 · 유산소 30분');
     saveDraft();
     if (['Pull', 'Push', 'Legs'].includes(activeTab)) renderExercises();
@@ -3872,7 +3912,6 @@
     // Weight- and effort-calibrated rest time recommendation
     let recRest = isCompound ? (recW >= 75 ? 120 : 90) : 60;
     if (isPRChallenge && !isRec) recRest += 15;
-    if (isRec) recRest = Math.max(45, recRest - (recRest >= 90 ? 30 : 15));
 
     return { w: recW, s: targetS, r: recR, rest: recRest, reason, isPRChallenge, hasHistory: Boolean(stats.prev) };
   }
@@ -4499,6 +4538,9 @@
     const keptHr = (history[replaceIdx] && history[replaceIdx].restHr)
       || (history.find(h => h && h.date === record.date && h.split === 'Weight') || {}).restHr;
     if (typedHr || keptHr) record.restHr = typedHr || keptHr;
+    const keptSleep = (history[replaceIdx] && history[replaceIdx].sleepH)
+      || (history.find(h => h && h.date === record.date && h.split === 'Weight') || {}).sleepH;
+    if (typedSleep() || keptSleep) record.sleepH = typedSleep() || keptSleep;
     if (Number.isInteger(replaceIdx) && replaceIdx >= 0 && replaceIdx < history.length) {
       history[replaceIdx] = record;
     } else {
@@ -4547,7 +4589,7 @@
   function commitWeightToWorkout(date, weight) {
     const restHr = validHr($id('inpRestHr') ? $id('inpRestHr').value : 0);
     history.forEach((h, i) => {
-      if (h && h.date === date && h.split !== 'Weight') history[i] = Object.assign({}, h, { weight }, restHr ? { restHr } : {});
+      if (h && h.date === date && h.split !== 'Weight') history[i] = Object.assign({}, h, { weight }, restHr ? { restHr } : {}, typedSleep() ? { sleepH: typedSleep() } : {});
     });
     history = history.filter(h => !(h && h.date === date && h.split === 'Weight'));
     saveJSON(LS_HIST, history);
@@ -4742,6 +4784,7 @@
     ];
     if (checkSummary) lines.push(`체크: ${checkSummary}`);
     const restHr = validHr($id('inpRestHr') ? $id('inpRestHr').value : 0);
+    if (typedSleep()) lines.push(`수면: ${typedSleep()}시간`);
     if (restHr) lines.push(`안정 시 맥박: ${restHr}회`);
     if (memo) lines.push(`메모: ${memo}`);
     return lines.join('\n');
@@ -5355,6 +5398,7 @@
                  <div style="margin-top:6px;color:var(--muted);">${safeNum(h.cardioMin, 0) > 0 ? `유산소: ${safeNum(h.cardioMin, 0)}분 ${h.cardioNote ? `(${escapeHtml(h.cardioNote)})` : ''}` : '유산소: 미진행'} · 볼륨 ${calcSessionVolume(exs).toLocaleString('ko-KR')}kg</div>`
             }
             ${doneCheckLabels.length ? `<div style="margin-top:4px;color:var(--accent);font-size:11px;">체크: ${doneCheckLabels.map(lbl => `✓ ${escapeHtml(lbl)}`).join(' · ')}</div>` : ''}
+            ${h.sleepH || h.restHr ? `<div style="margin-top:4px;color:var(--muted);font-size:11px;">${[h.sleepH ? `수면 ${safeNum(h.sleepH, 0)}시간` : '', h.restHr ? `안정 시 맥박 ${safeNum(h.restHr, 0)}회` : ''].filter(Boolean).join(' · ')}</div>` : ''}
             ${h.memo ? `<div style="margin-top:4px;color:var(--text);font-size:11px;">메모: ${escapeHtml(h.memo)}</div>` : ''}
             <div class="hist-actions">
               <button type="button" class="hist-edit" data-edit-idx="${origIdx}">기록 수정</button>
@@ -5418,6 +5462,8 @@
     if (inpWeight) inpWeight.value = safeNum(rec.weight, getLatestWeight()).toFixed(1);
     if (inpMemo) inpMemo.value = rec.memo || '';
     if ($id('inpRestHr')) $id('inpRestHr').value = rec.restHr || '';
+    if ($id('inpSleep')) $id('inpSleep').value = rec.sleepH || '';
+    renderSleepNote();
     checkItems.forEach(c => { dailyChecks[c.key] = Boolean(rec.checks && rec.checks[c.key]); });
     renderCheckChips();
     if (!isRest) {
@@ -5430,7 +5476,7 @@
         routinePreset = rec.preset;
         document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === routinePreset));
         setText('presetDesc', routinePreset === 'recovery'
-          ? '회복·단축 · 세트 -1 · 휴식 단축 · 유산소 20분'
+          ? '회복·단축 · 세트 -1 · 휴식 그대로 · 유산소 20분'
           : '표준 볼륨 · 권장 휴식 · 유산소 30분');
       }
       const savedExs = Array.isArray(rec.exercises) ? rec.exercises : [];
@@ -5871,14 +5917,14 @@
     "    var data = mergeSyncData(before, raw);",
     "    data.exportedAt = new Date().toISOString();",
     "    writeBackup_(ss, data);",
-    "    var rows = [[\"날짜\", \"분할\", \"유형\", \"공복체중(kg)\", \"유산소(분)\", \"유산소메모\", \"종목수\", \"종목상세\", \"메모\", \"안정맥박\"]];",
+    "    var rows = [[\"날짜\", \"분할\", \"유형\", \"공복체중(kg)\", \"유산소(분)\", \"유산소메모\", \"종목수\", \"종목상세\", \"메모\", \"안정맥박\", \"수면(시간)\"]];",
     "    data.history.forEach(function (h) {",
     "      var exs = Array.isArray(h.exercises) ? h.exercises : [];",
     "      var exTxt = exs.map(function (x) {",
     "        if (Array.isArray(x.sets)) return x.name + \" \" + x.sets.map(function (t) { return t.w + \"kgx\" + t.r; }).join(\", \");",
     "        return x.name + \" \" + x.w + \"kg \" + x.s + \"x\" + x.r;",
     "      }).join(\" / \");",
-    "      rows.push([h.date || \"\", h.split || \"\", h.sessionType || \"workout\", h.weight || \"\", h.cardioMin || 0, h.cardioNote || \"\", exs.length, exTxt, h.memo || \"\", h.restHr || \"\"]);",
+    "      rows.push([h.date || \"\", h.split || \"\", h.sessionType || \"workout\", h.weight || \"\", h.cardioMin || 0, h.cardioNote || \"\", exs.length, exTxt, h.memo || \"\", h.restHr || \"\", h.sleepH || \"\"]);",
     "    });",
     "    writeTable_(ss, \"WorkoutLogs\", rows);",
     "    if (data.inbodyHistory.length) {",
