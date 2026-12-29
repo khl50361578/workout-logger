@@ -113,7 +113,10 @@
   .card-title { font-size: 14px; font-weight: 700; color: var(--text); }
   .card-sub { font-size: 12px; color: var(--muted); }
 
-  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .meta-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .meta-grid .field { min-width: 0; }
+  .field input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; height: 42px; padding-top: 0; padding-bottom: 0; }
+  .field input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .field label {
     display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 600;
   }
@@ -1704,17 +1707,55 @@
     } catch (e) {}
   }
 
+  // 날짜별 심박·맥박·메모 칸: 저장된 기록이 있으면 그 값을, 없으면 빈칸을 보여준다.
+  // 다시 저장할 때 저장된 값이 빈칸으로 덮이거나 다른 날짜로 넘어가지 않게 한다.
+  function fillDayInputs(date) {
+    const day = history.filter(h => h && h.date === date);
+    const workout = day.find(h => h.split === activeTab) || day.find(h => !isNonWorkoutSession(h));
+    const rest = day.find(h => validHr(h.restHr));
+    if ($id('inpMemo')) $id('inpMemo').value = (workout || day[0] || {}).memo || '';
+    if ($id('inpRestHr')) $id('inpRestHr').value = rest ? rest.restHr : '';
+    if ($id('inpCardioHr')) $id('inpCardioHr').value = '';
+    if (!workout) return;
+    const min = Math.round(safeNum(workout.cardioMin, 0, 0, 600));
+    cardioSkipped = min <= 0;
+    if (min > 0) {
+      if ($id('inpCardioMin')) $id('inpCardioMin').value = min;
+      setCardioInputs(workout.cardioNote, true);
+    }
+    renderCardioToggleUI();
+  }
+  // 오늘 이미 저장한 운동이 있으면 다시 열었을 때 기본값 대신 저장한 중량·세트·체크를 보여준다
+  function loadTodaySavedState() {
+    const today = history.filter(h => h && h.date === todayISO() && !isNonWorkoutSession(h) && Array.isArray(workoutState[h.split]));
+    today.forEach(rec => {
+      const saved = new Map((rec.exercises || []).map(e => [e.name, e]));
+      if (!saved.size) return;
+      const list = workoutState[rec.split];
+      list.forEach(ex => {
+        const hit = saved.get(ex.name);
+        if (hit) Object.assign(ex, { w: hit.w, s: hit.s, r: hit.r });
+        else ex.skipped = true;
+        saved.delete(ex.name);
+      });
+      saved.forEach((e, name) => {
+        const extra = sanitizeRoutineExercise({ id: `today_${list.length}`, name, w: e.w, s: e.s, r: e.r, rest: 60, alts: [name] }, list.length);
+        if (extra) list.push(extra);
+      });
+    });
+    const last = today[today.length - 1];
+    if (!last) return;
+    if (last.preset === 'recovery' || last.preset === 'standard') routinePreset = last.preset;
+    checkItems.forEach(c => { dailyChecks[c.key] = Boolean(last.checks && last.checks[c.key]); });
+  }
   function clearDraftState(resetUI = false) {
     try { localStorage.removeItem(LS_DRAFT); } catch (e) {}
     Object.values(workoutState).forEach(list => {
       list.forEach(ex => { ex.done = false; ex.skipped = false; ex.doneSets = []; });
     });
-    cardioSkipped = false;
-    renderCardioToggleUI();
-    if (inpMemo) inpMemo.value = '';
-    if ($id('inpCardioHr')) $id('inpCardioHr').value = '';
-    if ($id('inpRestHr')) $id('inpRestHr').value = '';
     if (resetUI) {
+      cardioSkipped = false;
+      renderCardioToggleUI();
       workoutState = loadInitialWorkoutState();
       routinePreset = 'standard';
       dailyChecks = {};
@@ -1722,7 +1763,7 @@
       if (inpWeight) inpWeight.value = latestWeightText();
       if (inpCardioMin) inpCardioMin.value = 30;
       setCardioInputs('4.2km/h · 1%', false);
-      if ($id('inpRestHr')) $id('inpRestHr').value = '';
+      fillDayInputs(($id('inpDate') && $id('inpDate').value) || todayISO());
       document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'standard'));
       setText('presetDesc', '표준 볼륨 · 권장 휴식 · 유산소 30분');
       renderCheckChips();
@@ -3248,6 +3289,20 @@
     });
   });
   renderCardioToggleUI();
+  if (!restoredDraft) {
+    loadTodaySavedState();
+    fillDayInputs(todayISO());
+  } else {
+    // 이전 버전에서 저장 뒤 비워진 칸만 오늘 기록으로 채운다
+    const keep = ['inpCardioHr', 'inpRestHr', 'inpMemo'].map(id => [id, $id(id) ? $id(id).value : '']);
+    const keepCardio = [inpCardioMin ? inpCardioMin.value : '', inpCardioNote ? inpCardioNote.value : '', cardioSkipped];
+    fillDayInputs(todayISO());
+    keep.forEach(([id, v]) => { if (v && $id(id)) $id(id).value = v; });
+    if (inpCardioMin) inpCardioMin.value = keepCardio[0];
+    if (inpCardioNote) inpCardioNote.value = keepCardio[1];
+    cardioSkipped = keepCardio[2];
+    renderCardioToggleUI();
+  }
 
   [inpWeight, inpCardioMin, inpCardioNote, inpMemo, $id('inpCardioHr'), $id('inpRestHr')].forEach(el => {
     if (el) el.addEventListener('change', () => saveDraft(false));
@@ -3265,6 +3320,7 @@
   if (inpDate) {
     inpDate.addEventListener('change', () => {
       const d = inpDate.value;
+      if (d) fillDayInputs(d);
       const existing = history.slice().reverse().find(h => h && h.date === d && Number(h.weight) > 0);
       if (existing && inpWeight) inpWeight.value = Number(existing.weight).toFixed(1);
     });
@@ -4292,7 +4348,6 @@
     targetWeight = getLatestWeight();
     renderRecommendedSplitBadge();
     if (record.split === 'Weight') {
-      if ($id('inpRestHr')) $id('inpRestHr').value = '';
       saveDraft(false);
       showToast(`${record.date} 공복 체중(${record.weight.toFixed(1)}kg) 저장 완료!`);
     } else {
@@ -4323,7 +4378,6 @@
     history.forEach((h, i) => {
       if (h && h.date === date && h.split !== 'Weight') history[i] = Object.assign({}, h, { weight }, restHr ? { restHr } : {});
     });
-    if ($id('inpRestHr')) $id('inpRestHr').value = '';
     history = history.filter(h => !(h && h.date === date && h.split === 'Weight'));
     saveJSON(LS_HIST, history);
     stampLocalChanges(true);
@@ -4877,6 +4931,7 @@
         const tabBtn = document.querySelector(`.tab-btn[data-tab="${targetSplit}"]`);
         if (tabBtn) tabBtn.click();
         if (inpDate) inpDate.value = pickDate;
+        fillDayInputs(pickDate);
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (inpWeight) inpWeight.focus();
         showToast(`${pickDate} 날짜로 설정됨 · 체중만 저장 또는 운동을 입력하세요.`);
