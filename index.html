@@ -1201,7 +1201,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20261229h'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20261229i'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -1245,12 +1245,12 @@
       { id: 'triceps', name: '케이블 트라이셉스 푸시다운', w: 25, s: 3, r: 15, rest: 60, alts: ['케이블 트라이셉스 푸시다운', '오버헤드 케이블 익스텐션'] }
     ],
     Legs: [
-      { id: 'legpress', name: '시티드 레그 프레스', w: 85, s: 4, r: 12, rest: 90, alts: ['시티드 레그 프레스', '핵 스쿼트 머신', '45도 레그 프레스'] },
-      { id: 'legcurl', name: '시티드 레그 컬', w: 33, s: 3, r: 15, rest: 60, alts: ['시티드 레그 컬', '라잉 레그 컬'] },
-      { id: 'legext', name: '레그 익스텐션', w: 38, s: 3, r: 15, rest: 60, alts: ['레그 익스텐션', '원레그 익스텐션'] },
-      { id: 'abduction', name: '힙 어브덕션 머신', w: 35, s: 3, r: 15, rest: 60, alts: ['힙 어브덕션 머신', '힙 어덕션 머신'] },
-      { id: 'calf', name: '카프 레이즈 머신', w: 45, s: 3, r: 15, rest: 60, alts: ['카프 레이즈 머신', '레그 프레스 카프 레이즈'] },
-      { id: 'crunch', name: '크런치 머신', w: 0, s: 3, r: 15, rest: 60, alts: ['크런치 머신', '누워서 무릎 당기기'] }
+      { id: 'legpress', name: '시티드 레그 프레스', w: 87, s: 4, r: 12, rest: 90, alts: ['시티드 레그 프레스', '핵 스쿼트 머신', '45도 레그 프레스'] },
+      { id: 'legcurl', name: '시티드 레그 컬', w: 35, s: 3, r: 12, rest: 60, alts: ['시티드 레그 컬', '라잉 레그 컬'] },
+      { id: 'legext', name: '레그 익스텐션', w: 35, s: 3, r: 12, rest: 60, alts: ['레그 익스텐션', '원레그 익스텐션'] },
+      { id: 'abduction', name: '힙 어브덕션 머신', w: 47, s: 3, r: 15, rest: 60, alts: ['힙 어브덕션 머신', '힙 어덕션 머신'] },
+      { id: 'calf', name: '레그 프레스 카프 레이즈', w: 102, s: 3, r: 15, rest: 60, alts: ['레그 프레스 카프 레이즈', '카프 레이즈 머신'] },
+      { id: 'crunch', name: '크런치 머신', w: 10, s: 3, r: 15, rest: 60, alts: ['크런치 머신', '누워서 무릎 당기기'] }
     ]
   };
 
@@ -1702,6 +1702,27 @@
     saveJSON(LS_ROUTINES, serializeCustomRoutines());
   }
 
+  // 2026-12-29: 레그 프레스에서 하는 종아리 운동의 이름을 바로잡는다(한 번만, 이전 날짜 기록은 그대로)
+  (function renameCalfOnce() {
+    if (loadJSON('wl_fix_calf_v1', false)) return;
+    const FROM = '카프 레이즈 머신', TO = '레그 프레스 카프 레이즈';
+    const rename = list => {
+      if (!Array.isArray(list) || list.some(e => e && e.name === TO)) return false;
+      const hit = list.find(e => e && e.name === FROM);
+      if (!hit) return false;
+      hit.name = TO;
+      if (Array.isArray(hit.alts)) hit.alts = [TO, FROM];
+      return true;
+    };
+    let changed = false;
+    history.forEach(h => { if (h && h.split === 'Legs' && h.date === '2026-12-29' && rename(h.exercises)) changed = true; });
+    if (changed) saveJSON(LS_HIST, history);
+    const routines = loadJSON(LS_ROUTINES, null);
+    if (routines && rename(routines.Legs)) saveJSON(LS_ROUTINES, routines);
+    const draft = loadJSON(LS_DRAFT, null);
+    if (draft && draft.workoutState && rename(draft.workoutState.Legs)) saveJSON(LS_DRAFT, draft);
+    saveJSON('wl_fix_calf_v1', true);
+  })();
   let workoutState = loadInitialWorkoutState();
 
   function formatHHMM(ts) {
@@ -4720,6 +4741,8 @@
       cardioLine
     ];
     if (checkSummary) lines.push(`체크: ${checkSummary}`);
+    const restHr = validHr($id('inpRestHr') ? $id('inpRestHr').value : 0);
+    if (restHr) lines.push(`안정 시 맥박: ${restHr}회`);
     if (memo) lines.push(`메모: ${memo}`);
     return lines.join('\n');
   }
