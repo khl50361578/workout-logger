@@ -178,6 +178,15 @@
     font-size: 11px; font-weight: 700; padding: 6px 6px; border-radius: 9px;
     cursor: pointer; transition: all 0.16s;
   }
+  .set-pill-val { font-size: 10px; opacity: 0.85; }
+  .set-rows { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); display: grid; gap: 6px; }
+  .set-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; }
+  .set-row label { display: flex; align-items: center; gap: 4px; background: var(--slot); border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; min-width: 0; }
+  .set-row label span { font-size: 11px; color: var(--muted); flex: none; }
+  .set-row input { flex: 1 1 0; width: 0; min-width: 0; height: 38px; background: transparent; border: 0; outline: none; color: var(--text); font-size: 16px; font-weight: 700; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+  .set-row input::-webkit-inner-spin-button, .set-row input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .set-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: 11px; color: var(--muted); }
+  .set-open { border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 6px 0 2px 8px; cursor: pointer; flex: none; }
   .set-pill.done {
     background: var(--accent-soft); color: var(--accent);
     border-color: rgba(46, 230, 182, 0.45);
@@ -577,14 +586,14 @@
   .stat-d { font-size: 11px; color: var(--subtle); margin-top: 2px; }
 
   .timer-pill {
-    position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
-    z-index: 45; display: none; align-items: center; gap: 8px;
+    position: fixed; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+    width: max-content; max-width: calc(100vw - 16px); z-index: 45; display: none; align-items: center; gap: 8px;
     background: rgba(21, 24, 33, 0.94); backdrop-filter: blur(12px);
     border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 12px;
   }
   .timer-pill.show { display: flex; }
   .timer-time { font-size: 15px; font-weight: 800; color: var(--accent); min-width: 48px; text-align: center; }
-  .timer-mini { border: 0; background: var(--slot); color: var(--text); font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 999px; cursor: pointer; }
+  .timer-mini { border: 0; background: var(--slot); color: var(--text); font-size: 11px; font-weight: 700; padding: 7px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex: none; }
 
   .bottom-bar {
     position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
@@ -1192,7 +1201,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20261229g'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20261229h'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -1365,12 +1374,59 @@
     if (!e || typeof e !== 'object') return null;
     const name = String(e.name || '').trim();
     if (!name) return null;
-    return {
+    const out = {
       name,
       w: safeNum(e.w, 0, 0, 1000),
       s: Math.round(safeNum(e.s, 0, 0, 100)),
       r: Math.round(safeNum(e.r, 0, 0, 500))
     };
+    // 선택 항목: sets=세트별 무게·횟수(서로 다를 때만), plan·ds=계획 세트 수와 실제로 한 세트 번호(일부만 했을 때만)
+    if (Array.isArray(e.sets) && e.sets.length === out.s && e.sets.every(t => t && typeof t === 'object')) out.sets = e.sets.map(cleanSet);
+    const plan = Math.round(safeNum(e.plan, 0, 0, 20));
+    if (plan > out.s && Array.isArray(e.ds)) {
+      const ds = Array.from(new Set(e.ds.map(Number))).filter(n => Number.isInteger(n) && n >= 0 && n < plan).sort((a, b) => a - b);
+      if (ds.length === out.s) { out.plan = plan; out.ds = ds; }
+    }
+    return out;
+  }
+  function cleanSet(t) {
+    return { w: safeNum(t.w, 0, 0, 1000), r: Math.round(safeNum(t.r, 0, 0, 500)) };
+  }
+  function isMarked(ex) {
+    return Boolean(ex && !ex.skipped && (ex.done || (Array.isArray(ex.doneSets) && ex.doneSets.length)));
+  }
+  // 입력 중인 종목의 세트별 실제 값. setVals[i]가 있으면 그 세트에 고정된 값, 없으면 위쪽 중량·횟수
+  function effectiveSets(ex) {
+    const n = Math.max(1, Math.round(safeNum(ex.s, 3, 1, 20)));
+    return Array.from({ length: n }, (_, i) => cleanSet((ex.setVals && ex.setVals[i]) || ex));
+  }
+  function isUniform(sets) {
+    return sets.every(t => t.w === sets[0].w && t.r === sets[0].r);
+  }
+  function toRecordExercise(ex) {
+    const all = effectiveSets(ex);
+    const partial = !ex.done && Array.isArray(ex.doneSets) && ex.doneSets.length > 0 && ex.doneSets.length < all.length;
+    const sets = partial ? ex.doneSets.map(i => all[i]).filter(Boolean) : all;
+    const top = sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a), sets[0]);
+    const out = { name: String(ex.name || ''), w: top.w, s: sets.length, r: top.r };
+    if (!isUniform(sets)) out.sets = sets;
+    if (partial) { out.plan = all.length; out.ds = ex.doneSets.slice(); }
+    return out;
+  }
+  function applyRecordExercise(ex, rec) {
+    const n = rec.plan || Math.max(1, rec.s);
+    const idx = rec.ds || Array.from({ length: n }, (_, i) => i);
+    ex.w = rec.w;
+    ex.r = Math.max(1, rec.r);
+    ex.s = n;
+    ex.setVals = [];
+    idx.forEach((si, i) => { ex.setVals[si] = cleanSet(rec.sets ? rec.sets[i] : rec); });
+    ex.doneSets = idx.slice();
+    ex.done = idx.length >= n;
+    ex.skipped = false;
+  }
+  function setsText(e) {
+    return e.sets ? e.sets.map(t => `${t.w}×${t.r}`).join(' · ') : `${e.w}kg × ${e.s}/${e.r}`;
   }
   function isNonWorkoutSession(h) {
     return Boolean(h && (h.sessionType === 'rest' || h.sessionType === 'missed' || h.split === 'Weight'));
@@ -1604,7 +1660,9 @@
       skipped: Boolean(ex.skipped),
       doneSets: Array.isArray(ex.doneSets)
         ? Array.from(new Set(ex.doneSets.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < s))).sort((a, b) => a - b)
-        : []
+        : [],
+      setVals: Array.isArray(ex.setVals) ? ex.setVals.slice(0, s).map(t => (t && typeof t === 'object' ? cleanSet(t) : null)) : [],
+      setOpen: Boolean(ex.setOpen)
     };
   }
 
@@ -1726,34 +1784,46 @@
     }
     renderCardioToggleUI();
   }
-  // 오늘 이미 저장한 운동이 있으면 다시 열었을 때 기본값 대신 저장한 중량·세트·체크를 보여준다
-  function loadTodaySavedState() {
-    const today = history.filter(h => h && h.date === todayISO() && !isNonWorkoutSession(h) && Array.isArray(workoutState[h.split]));
-    today.forEach(rec => {
-      const saved = new Map((rec.exercises || []).map(e => [e.name, e]));
-      if (!saved.size) return;
-      const list = workoutState[rec.split];
+  function resetMarks() {
+    Object.values(workoutState).forEach(list => {
+      list.forEach(ex => { ex.done = false; ex.skipped = false; ex.doneSets = []; ex.setVals = []; ex.setOpen = false; });
+    });
+  }
+  // 그날 저장한 운동을 화면에 되살린다(중량·세트·횟수·세트별 값·완료 체크).
+  // draftMode: 임시저장을 먼저 불러온 상태이므로, 아직 체크하지 않았고 값도 같은 종목만 채운다.
+  function loadSavedDay(date, draftMode = false) {
+    const day = history.filter(h => h && h.date === date && !isNonWorkoutSession(h) && Array.isArray(workoutState[h.split]));
+    day.forEach(raw => {
+      const saved = new Map(raw.exercises.map(sanitizeExercise).filter(Boolean).map(e => [e.name, e]));
+      const list = workoutState[raw.split];
       list.forEach(ex => {
         const hit = saved.get(ex.name);
-        if (hit) Object.assign(ex, { w: hit.w, s: hit.s, r: hit.r });
-        else ex.skipped = true;
         saved.delete(ex.name);
+        if (!hit) return;
+        if (draftMode && (ex.skipped || isMarked(ex) || ex.w !== hit.w || ex.r !== hit.r || ex.s !== (hit.plan || hit.s))) return;
+        applyRecordExercise(ex, hit);
       });
+      if (draftMode) return;
       saved.forEach((e, name) => {
-        const extra = sanitizeRoutineExercise({ id: `today_${list.length}`, name, w: e.w, s: e.s, r: e.r, rest: 60, alts: [name] }, list.length);
-        if (extra) list.push(extra);
+        const extra = sanitizeRoutineExercise({ id: `saved_${date}_${list.length}`, name, w: e.w, s: e.s, r: e.r, rest: 60, alts: [name] }, list.length);
+        if (extra) { applyRecordExercise(extra, e); list.push(extra); }
       });
     });
-    const last = today[today.length - 1];
-    if (!last) return;
+    const last = day[day.length - 1];
+    if (!last || draftMode) return;
     if (last.preset === 'recovery' || last.preset === 'standard') routinePreset = last.preset;
     checkItems.forEach(c => { dailyChecks[c.key] = Boolean(last.checks && last.checks[c.key]); });
   }
+  function switchDay(date) {
+    fillDayInputs(date);
+    if (loadJSON(LS_DRAFT, null)) return; // 저장 전 입력이 있으면 세트 체크를 건드리지 않는다
+    resetMarks();
+    loadSavedDay(date);
+    renderCheckChips();
+    if (['Pull', 'Push', 'Legs'].includes(activeTab)) renderExercises();
+  }
   function clearDraftState(resetUI = false) {
     try { localStorage.removeItem(LS_DRAFT); } catch (e) {}
-    Object.values(workoutState).forEach(list => {
-      list.forEach(ex => { ex.done = false; ex.skipped = false; ex.doneSets = []; });
-    });
     if (resetUI) {
       cardioSkipped = false;
       renderCardioToggleUI();
@@ -3291,9 +3361,10 @@
   });
   renderCardioToggleUI();
   if (!restoredDraft) {
-    loadTodaySavedState();
+    loadSavedDay(todayISO());
     fillDayInputs(todayISO());
   } else {
+    loadSavedDay(todayISO(), true);
     // 이전 버전에서 저장 뒤 비워진 칸만 오늘 기록으로 채운다
     const keep = ['inpCardioHr', 'inpRestHr', 'inpMemo'].map(id => [id, $id(id) ? $id(id).value : '']);
     const keepCardio = [inpCardioMin ? inpCardioMin.value : '', inpCardioNote ? inpCardioNote.value : '', cardioSkipped];
@@ -3321,7 +3392,7 @@
   if (inpDate) {
     inpDate.addEventListener('change', () => {
       const d = inpDate.value;
-      if (d) fillDayInputs(d);
+      if (d) switchDay(d);
       const existing = history.slice().reverse().find(h => h && h.date === d && Number(h.weight) > 0);
       if (existing && inpWeight) inpWeight.value = Number(existing.weight).toFixed(1);
     });
@@ -3443,7 +3514,8 @@
         alts: meta && Array.isArray(meta.alts) ? Array.from(new Set([pe.name, ...meta.alts])) : [pe.name],
         done: false,
         skipped: false,
-        doneSets: []
+        doneSets: [],
+        setVals: pe.sets || []
       }, idx);
     }).filter(Boolean);
 
@@ -3624,6 +3696,8 @@
 
   function calcExerciseVolume(e) {
     if (!e) return 0;
+    const list = Array.isArray(e.sets) ? e.sets : (Array.isArray(e.setVals) ? effectiveSets(e) : null);
+    if (list) return Math.round(list.reduce((sum, t) => sum + safeNum(t.w, 0) * safeNum(t.r, 0), 0));
     return Math.round(safeNum(e.w, 0, 0, 1000) * safeNum(e.s, 0, 0, 100) * safeNum(e.r, 0, 0, 500));
   }
   function calcSessionVolume(exercises) {
@@ -3645,7 +3719,8 @@
             w,
             s: Math.round(safeNum(found.s, 0, 0, 100)),
             r: Math.round(safeNum(found.r, 0, 0, 500)),
-            vol: calcExerciseVolume(found)
+            vol: calcExerciseVolume(found),
+            text: setsText(found)
           };
         }
         if (w > maxW) maxW = w;
@@ -3662,16 +3737,14 @@
   function getActiveExercisesForSave(items) {
     if (!Array.isArray(items)) return [];
     const included = items.filter(e => e && !e.skipped);
-    const doneItems = included.filter(e => e.done);
-    return doneItems.length > 0 ? doneItems : included;
+    const marked = included.filter(isMarked);
+    return marked.length > 0 ? marked : included;
   }
 
   function updateSessionVolumeUI() {
     const items = workoutState[activeTab];
     if (!Array.isArray(items)) return;
-    const included = items.filter(e => e && !e.skipped);
-    const doneItems = included.filter(e => e.done);
-    const activeItems = doneItems.length > 0 ? doneItems : included;
+    const activeItems = getActiveExercisesForSave(items).map(toRecordExercise);
     const totalVol = calcSessionVolume(activeItems);
     setText('sessionVolVal', `${totalVol.toLocaleString('ko-KR')} kg`);
     renderDraftBanner();
@@ -3783,6 +3856,43 @@
     return { w: recW, s: targetS, r: recR, rest: recRest, reason, isPRChallenge, hasHistory: Boolean(stats.prev) };
   }
 
+  function setAreaHTML(ex, idx) {
+    const sets = effectiveSets(ex);
+    const varied = !isUniform(sets);
+    const doneN = (ex.doneSets || []).length;
+    const isDone = si => (ex.doneSets || []).includes(si);
+    const body = ex.setOpen
+      ? `<div class="set-rows">${sets.map((t, si) => `
+          <div class="set-row ${isDone(si) ? 'done' : ''}">
+            <button type="button" class="set-pill num ${isDone(si) ? 'done' : ''}" data-setchk="${idx}:${si}">${isDone(si) ? '✓ ' : ''}${si + 1}세트</button>
+            <label><input type="number" inputmode="decimal" step="any" min="0" class="num" data-setval="${idx}:${si}:w" value="${t.w}" aria-label="${si + 1}세트 중량" /><span>kg</span></label>
+            <label><input type="number" inputmode="numeric" step="1" min="0" class="num" data-setval="${idx}:${si}:r" value="${t.r}" aria-label="${si + 1}세트 횟수" /><span>회</span></label>
+          </div>`).join('')}</div>`
+      : `<div class="set-pills">${sets.map((t, si) => `<button type="button" class="set-pill num ${isDone(si) ? 'done' : ''}" data-setchk="${idx}:${si}">${isDone(si) ? '✓ ' : ''}${si + 1}세트${varied ? `<br><span class="set-pill-val">${t.w}×${t.r}</span>` : ''}</button>`).join('')}</div>`;
+    return `${body}
+        <div class="set-foot">
+          <span>${doneN > 0 && doneN < sets.length ? '위 중량·횟수를 바꾸면 남은 세트에만 적용됩니다' : ''}</span>
+          <button type="button" class="set-open" data-setopen="${idx}">${ex.setOpen ? '접기 ▴' : '세트별 입력 ▾'}</button>
+        </div>`;
+  }
+  // 세트를 체크하면 그 순간의 중량·횟수를 그 세트에 고정한다
+  function freezeSet(ex, si) {
+    if (!Array.isArray(ex.setVals)) ex.setVals = [];
+    if (!ex.setVals[si]) ex.setVals[si] = cleanSet(ex);
+  }
+  // 위쪽 중량·횟수를 바꿀 때: 전부 끝났고 값이 같으면 모든 세트를 함께 고치고, 세트마다 다르면 세트별 입력으로 안내한다
+  function canEditMain(ex, key) {
+    if (key === 's' || !ex.done) return true;
+    if (isUniform(effectiveSets(ex))) { ex.setVals = []; return true; }
+    return false;
+  }
+  function afterMainEdit(ex) {
+    const n = Math.max(1, Math.round(safeNum(ex.s, 3, 1, 20)));
+    ex.doneSets = (ex.doneSets || []).filter(i => i < n);
+    if (Array.isArray(ex.setVals)) ex.setVals.length = Math.min(ex.setVals.length, n);
+    ex.done = ex.doneSets.length >= n;
+    ex.doneSets.forEach(i => freezeSet(ex, i));
+  }
   function renderExercises() {
     updatePrevSessionButtonLabel();
     const list = $id('exerciseList');
@@ -3808,7 +3918,7 @@
       const isPR = stats.maxW > 0 && safeNum(ex.w, 0, 0, 1000) > stats.maxW;
       const prDiff = isPR ? (safeNum(ex.w, 0) - stats.maxW).toFixed(1).replace(/\.0$/, '') : '0';
       const ghostHtml = stats.prev
-        ? `<span>직전(${escapeHtml(formatShortDate(stats.prev.date))}): <strong class="num">${stats.prev.w}kg × ${stats.prev.s}/${stats.prev.r}</strong></span>`
+        ? `<span>직전(${escapeHtml(formatShortDate(stats.prev.date))}): <strong class="num">${escapeHtml(stats.prev.text)}</strong></span>`
         : `<span>직전 기록 없음</span>`;
       const exVol = calcExerciseVolume(ex);
       return `
@@ -3833,12 +3943,7 @@
           ${stepperHTML(idx, 's', '세트', ex.s, 1, '1')}
           ${stepperHTML(idx, 'r', '횟수', ex.r, 1, '1')}
         </div>
-        <div class="set-pills">
-          ${Array.from({ length: Math.min(10, Math.max(1, Math.round(safeNum(ex.s, 3, 1, 10)))) }, (_, si) => {
-            const checked = Array.isArray(ex.doneSets) && ex.doneSets.includes(si);
-            return `<button type="button" class="set-pill num ${checked ? 'done' : ''}" data-setchk="${idx}:${si}">${checked ? '✓ ' : ''}${si + 1}세트</button>`;
-          }).join('')}
-        </div>
+        ${setAreaHTML(ex, idx)}
       </div>
     `;
     }).join('');
@@ -3855,9 +3960,11 @@
         const setCount = Math.max(1, Math.round(safeNum(ex.s, 3, 1, 20)));
         if (pos >= 0) {
           ex.doneSets.splice(pos, 1);
+          if (!ex.setOpen && ex.setVals && ex.setVals[si] && isUniform(effectiveSets(ex))) ex.setVals[si] = null;
           if (ex.doneSets.length < setCount) ex.done = false;
         } else {
           ex.doneSets.push(si);
+          freezeSet(ex, si);
           ex.doneSets.sort((a, b) => a - b);
           if (ex.doneSets.length >= setCount) {
             ex.done = true;
@@ -3870,6 +3977,27 @@
       });
     });
 
+    list.querySelectorAll('[data-setopen]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ex = items[Number(btn.dataset.setopen)];
+        if (!ex) return;
+        ex.setOpen = !ex.setOpen;
+        renderExercises();
+      });
+    });
+    list.querySelectorAll('[data-setval]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const [idx, si, key] = inp.dataset.setval.split(':');
+        const ex = items[Number(idx)];
+        if (!ex || inp.value === '') return;
+        const cur = effectiveSets(ex)[Number(si)];
+        if (!cur) return;
+        if (!Array.isArray(ex.setVals)) ex.setVals = [];
+        ex.setVals[Number(si)] = cleanSet(Object.assign({}, cur, { [key]: inp.value }));
+        saveDraft();
+        updateSessionVolumeUI();
+      });
+    });
     list.querySelectorAll('[data-skip]').forEach(btn => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.skip);
@@ -3921,6 +4049,8 @@
         ex.done = !ex.done;
         const setCount = Math.max(1, Math.round(safeNum(ex.s, 3, 1, 20)));
         ex.doneSets = ex.done ? Array.from({ length: setCount }, (_, i) => i) : [];
+        if (ex.done) ex.doneSets.forEach(i => freezeSet(ex, i));
+        else if (isUniform(effectiveSets(ex))) ex.setVals = [];
         saveDraft();
         renderExercises();
         showToast(ex.done ? `${ex.name} 완료 · 자동 임시저장됨` : `${ex.name} 완료 해제`);
@@ -3934,10 +4064,15 @@
         const delta = Number(parts[2]);
         const ex = items[idx];
         if (!ex || !['w', 's', 'r'].includes(key) || !Number.isFinite(delta)) return;
-        ex[key] = Math.max(0, Math.round((safeNum(ex[key], 0, 0, 1000) + delta) * 10) / 10);
-        if (key === 's' && Array.isArray(ex.doneSets)) {
-          ex.doneSets = ex.doneSets.filter(i => i < ex.s);
+        if (!canEditMain(ex, key)) {
+          ex.setOpen = true;
+          renderExercises();
+          showToast('세트마다 값이 달라서, 고칠 세트를 직접 바꿔 주세요.');
+          return;
         }
+        ex[key] = Math.max(key === 'w' ? 0 : 1, Math.round((safeNum(ex[key], 0, 0, 1000) + delta) * 10) / 10);
+        if (key === 's') ex.s = Math.min(20, ex.s);
+        afterMainEdit(ex);
         saveDraft();
         renderExercises();
       });
@@ -3949,12 +4084,24 @@
         const key = parts[1];
         const ex = items[idx];
         if (!ex || !['w', 's', 'r'].includes(key)) return;
-        ex[key] = safeNum(inp.value, 0, 0, 1000);
+        if (inp.value === '' || Number(inp.value) === Number(ex[key])) return;
+        if (!canEditMain(ex, key)) {
+          ex.setOpen = true;
+          showToast('세트마다 값이 달라서, 고칠 세트를 직접 바꿔 주세요.');
+          setTimeout(renderExercises, 0);
+          return;
+        }
+        ex[key] = key === 'w' ? safeNum(inp.value, 0, 0, 1000) : Math.max(1, Math.round(safeNum(inp.value, 1, 1, key === 's' ? 20 : 100)));
+        afterMainEdit(ex);
         saveDraft();
         updateSessionVolumeUI();
       };
       inp.addEventListener('input', syncVal);
-      inp.addEventListener('change', syncVal);
+      // 다른 버튼을 누르는 순간 화면을 다시 그리면 그 터치가 무시되므로 잠시 뒤에 그린다
+      inp.addEventListener('change', () => {
+        syncVal();
+        setTimeout(() => { if (!document.activeElement || document.activeElement.tagName !== 'INPUT') renderExercises(); }, 400);
+      });
     });
     list.querySelectorAll('[data-alt]').forEach(btn => {
       btn.addEventListener('click', () => openAltModal(Number(btn.dataset.alt)));
@@ -4349,10 +4496,12 @@
     targetWeight = getLatestWeight();
     renderRecommendedSplitBadge();
     if (record.split === 'Weight') {
-      saveDraft(false);
+      if (loadJSON(LS_DRAFT, null)) saveDraft(false);
       showToast(`${record.date} 공복 체중(${record.weight.toFixed(1)}kg) 저장 완료!`);
     } else {
       clearDraftState(false);
+      loadSavedDay(record.date);
+      if (['Pull', 'Push', 'Legs'].includes(activeTab)) renderExercises();
       showToast(replaceIdx >= 0
         ? `${record.date} ${record.split} 최종 반영(덮어쓰기) 완료! (${record.exercises.length}종목)`
         : `${record.date} ${record.split} 최종 반영 완료! (${record.exercises.length}종목)`);
@@ -4384,7 +4533,7 @@
     stampLocalChanges(true);
     targetWeight = getLatestWeight();
     renderRecommendedSplitBadge();
-    saveDraft(false);
+    if (loadJSON(LS_DRAFT, null)) saveDraft(false);
     showToast(`${date} 운동 기록의 체중을 ${weight.toFixed(1)}kg으로 바꿨습니다.`);
     triggerAutoSyncIfEnabled();
   }
@@ -4454,6 +4603,15 @@
     modal.classList.add('open');
   }
 
+  // 같은 날 다시 저장할 때 체크하지 않은 종목이 기록에서 사라지지 않게 한다
+  function mergeDayExercises(oldRec, nextExs, items) {
+    const have = new Set(nextExs.map(e => e.name));
+    const removed = new Set(items.filter(e => e && e.skipped).map(e => e.name));
+    const kept = (oldRec && Array.isArray(oldRec.exercises) ? oldRec.exercises : []).filter(e => e && !have.has(e.name) && !removed.has(e.name));
+    const pos = name => { const i = items.findIndex(e => e && e.name === name); return i < 0 ? 999 : i; };
+    return nextExs.concat(kept).sort((a, b) => pos(a.name) - pos(b.name));
+  }
+
   function saveWorkout() {
     const items = workoutState[activeTab];
     if (!Array.isArray(items)) return;
@@ -4472,12 +4630,7 @@
       showToast('포함된 운동이나 유산소가 없습니다. 종목을 되돌리거나 체중만 저장을 이용해 주세요.');
       return;
     }
-    const exercises = selectedItems.map(e => ({
-      name: String(e.name || ''),
-      w: safeNum(e.w, 0, 0, 1000),
-      s: Math.round(safeNum(e.s, 0, 0, 100)),
-      r: Math.round(safeNum(e.r, 0, 0, 500))
-    }));
+    const exercises = selectedItems.map(toRecordExercise);
     const memo = ($id('inpMemo') ? $id('inpMemo').value : '').trim();
     const record = {
       date,
@@ -4509,7 +4662,7 @@
       alerts.push(`
         <div class="confirm-alert dup">
           <strong>동일 날짜·분할 기록 중복</strong>
-          ${escapeHtml(date)} ${escapeHtml(activeTab)} 기록(${safeNum(oldRec.weight, 0).toFixed(1)}kg)이 이미 저장되어 있습니다. 덮어쓰거나 별도 기록으로 추가할 수 있습니다.
+          ${escapeHtml(date)} ${escapeHtml(activeTab)} 기록(${safeNum(oldRec.weight, 0).toFixed(1)}kg)이 이미 저장되어 있습니다. 병합하면 체크한 종목은 지금 값으로 바뀌고, 체크하지 않은 종목은 저장된 값이 남습니다. 빼려는 종목은 '제외'를 누르세요.
         </div>
       `);
     }
@@ -4525,7 +4678,10 @@
 
     const buttons = dupIdx >= 0
       ? [
-          { label: '당일 기록 병합(덮어쓰기)', cls: 'btn-primary', onClick: () => commitWorkoutSave(record, dupIdx) },
+          { label: '당일 기록 병합(덮어쓰기)', cls: 'btn-primary', onClick: () => {
+            record.exercises = mergeDayExercises(history[dupIdx], record.exercises, items);
+            commitWorkoutSave(record, dupIdx);
+          } },
           { label: '별도 추가', cls: 'btn-outline', onClick: () => commitWorkoutSave(record, -1) },
           { label: '취소', cls: 'small-btn', onClick: null }
         ]
@@ -4538,7 +4694,7 @@
   }
 
   function buildWorkoutCopyText() {
-    const items = getActiveExercisesForSave(workoutState[activeTab] || []);
+    const items = getActiveExercisesForSave(workoutState[activeTab] || []).map(toRecordExercise);
     const date = ($id('inpDate') && $id('inpDate').value) || todayISO();
     const weight = ($id('inpWeight') && $id('inpWeight').value) || '-';
     const rawCardioMin = cardioSkipped ? 0 : Math.round(safeNum($id('inpCardioMin') ? $id('inpCardioMin').value : 0, 0, 0, 600));
@@ -4557,7 +4713,9 @@
       `[${date} ${activeTab} 운동 기록 · ${presetLabel}]`,
       `공복 체중: ${weight}kg | 총 볼륨: ${totalVol.toLocaleString('ko-KR')}kg`,
       ``,
-      ...(items.length ? items.map(e => `- ${e.name}: ${e.w}kg × ${e.s}세트 / ${e.r}회`) : ['- 웨이트 미진행']),
+      ...(items.length ? items.map(e => e.sets
+        ? `- ${e.name}: ${e.sets.map(t => `${t.w}kg×${t.r}`).join(', ')}`
+        : `- ${e.name}: ${e.w}kg × ${e.s}세트 / ${e.r}회`) : ['- 웨이트 미진행']),
       ``,
       cardioLine
     ];
@@ -4932,7 +5090,7 @@
         const tabBtn = document.querySelector(`.tab-btn[data-tab="${targetSplit}"]`);
         if (tabBtn) tabBtn.click();
         if (inpDate) inpDate.value = pickDate;
-        fillDayInputs(pickDate);
+        switchDay(pickDate);
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (inpWeight) inpWeight.focus();
         showToast(`${pickDate} 날짜로 설정됨 · 체중만 저장 또는 운동을 입력하세요.`);
@@ -5170,7 +5328,7 @@
           <div class="hist-body">
             ${nonWorkout
               ? `<div style="margin-top:6px;color:var(--muted);">${h.sessionType === 'missed' ? '운동 미실시 기록 (체중 추이 반영)' : '휴식일 공복 체중 단독 기록 (체중 추이 반영)'}</div>`
-              : `${exs.map(e => `<div class="hist-row"><span>${escapeHtml(e.name)}</span><span class="num">${safeNum(e.w, 0)}kg × ${safeNum(e.s, 0)} / ${safeNum(e.r, 0)}</span></div>`).join('')}
+              : `${exs.map(e => `<div class="hist-row"><span>${escapeHtml(e.name)}</span><span class="num">${escapeHtml(setsText(e))}</span></div>`).join('')}
                  <div style="margin-top:6px;color:var(--muted);">${safeNum(h.cardioMin, 0) > 0 ? `유산소: ${safeNum(h.cardioMin, 0)}분 ${h.cardioNote ? `(${escapeHtml(h.cardioNote)})` : ''}` : '유산소: 미진행'} · 볼륨 ${calcSessionVolume(exs).toLocaleString('ko-KR')}kg</div>`
             }
             ${doneCheckLabels.length ? `<div style="margin-top:4px;color:var(--accent);font-size:11px;">체크: ${doneCheckLabels.map(lbl => `✓ ${escapeHtml(lbl)}`).join(' · ')}</div>` : ''}
@@ -5258,12 +5416,7 @@
       curList.forEach(ex => {
         const hit = savedMap.get(ex.name);
         if (hit) {
-          ex.w = safeNum(hit.w, ex.w, 0, 1000);
-          ex.s = Math.round(safeNum(hit.s, ex.s, 1, 20));
-          ex.r = Math.round(safeNum(hit.r, ex.r, 1, 100));
-          ex.done = true;
-          ex.skipped = false;
-          ex.doneSets = Array.from({ length: ex.s }, (_, i) => i);
+          applyRecordExercise(ex, sanitizeExercise(hit));
           savedMap.delete(ex.name);
         } else {
           ex.done = false;
@@ -5284,8 +5437,9 @@
           alts: [hit.name],
           done: true,
           skipped: false,
-          doneSets: Array.from({ length: Math.round(safeNum(hit.s, 3, 1, 20)) }, (_, i) => i)
+          doneSets: []
         });
+        applyRecordExercise(curList[curList.length - 1], sanitizeExercise(hit));
       });
       renderExercises();
       saveDraft(false);
@@ -5697,7 +5851,10 @@
     "    var rows = [[\"날짜\", \"분할\", \"유형\", \"공복체중(kg)\", \"유산소(분)\", \"유산소메모\", \"종목수\", \"종목상세\", \"메모\", \"안정맥박\"]];",
     "    data.history.forEach(function (h) {",
     "      var exs = Array.isArray(h.exercises) ? h.exercises : [];",
-    "      var exTxt = exs.map(function (x) { return x.name + \" \" + x.w + \"kg \" + x.s + \"x\" + x.r; }).join(\" / \");",
+    "      var exTxt = exs.map(function (x) {",
+    "        if (Array.isArray(x.sets)) return x.name + \" \" + x.sets.map(function (t) { return t.w + \"kgx\" + t.r; }).join(\", \");",
+    "        return x.name + \" \" + x.w + \"kg \" + x.s + \"x\" + x.r;",
+    "      }).join(\" / \");",
     "      rows.push([h.date || \"\", h.split || \"\", h.sessionType || \"workout\", h.weight || \"\", h.cardioMin || 0, h.cardioNote || \"\", exs.length, exTxt, h.memo || \"\", h.restHr || \"\"]);",
     "    });",
     "    writeTable_(ss, \"WorkoutLogs\", rows);",
@@ -5967,6 +6124,25 @@
   }
   // 배포된 버전이 다르면 스스로 새로고침한다(아이폰 홈 화면 앱은 닫지 않으면 옛 화면이 계속 남는다).
   // 입력 중이거나 세트를 체크한 운동 중이면 건너뛰고 다음에 앱을 볼 때 다시 확인한다.
+  function hasUnsavedMarks() {
+    const draft = loadJSON(LS_DRAFT, null);
+    return Boolean(draft && Date.now() - Number(draft.savedAt) < 3 * 3600 * 1000
+      && ['Pull', 'Push', 'Legs'].some(sp => (workoutState[sp] || []).some(isMarked)));
+  }
+  // 켜 둔 채 날짜가 바뀌면 어제 체크가 남지 않도록 새로 연다. 저장하지 않은 운동이 있으면 그대로 두고 알려준다.
+  const openedDay = todayISO();
+  let dayWarned = false;
+  function checkNewDay() {
+    if (document.hidden || todayISO() === openedDay) return;
+    const draft = loadJSON(LS_DRAFT, null);
+    if (draft && ['Pull', 'Push', 'Legs'].some(sp => (workoutState[sp] || []).some(isMarked))) {
+      if (!dayWarned) showToast(`${openedDay} 운동이 아직 저장되지 않았습니다. 먼저 저장해 주세요.`);
+      dayWarned = true;
+      return;
+    }
+    location.reload();
+  }
+  document.addEventListener('visibilitychange', checkNewDay);
   async function checkAppUpdate() {
     if (!location.protocol.startsWith('http') || document.hidden) return;
     try {
@@ -5976,7 +6152,7 @@
       if (!m || m[1] === APP_BUILD) return;
       const el = document.activeElement;
       const typing = el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName);
-      const training = ['Pull', 'Push', 'Legs'].some(sp => (workoutState[sp] || []).some(e => e && (e.done || (e.doneSets || []).length > 0)));
+      const training = hasUnsavedMarks();
       const modal = document.querySelector('#confirmModal.open, #baseModal.open, #goalModal.open, #checkModal.open');
       if (typing || training || modal || sessionStorage.getItem('wl_update_try') === m[1]) return;
       sessionStorage.setItem('wl_update_try', m[1]);
