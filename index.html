@@ -897,7 +897,7 @@
       <div class="card">
         <div class="card-title-row">
           <div class="card-title">백업 / 복원</div>
-          <div class="card-sub">브라우저 저장소(JSON)</div>
+          <div class="card-sub" id="appBuildText">브라우저 저장소(JSON)</div>
         </div>
         <div class="btn-row">
           <button type="button" class="small-btn" id="btnExport">JSON 백업 다운로드</button>
@@ -1192,6 +1192,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
+  const APP_BUILD = '20261229g'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -5964,6 +5965,24 @@
       return false;
     }
   }
+  // 배포된 버전이 다르면 스스로 새로고침한다(아이폰 홈 화면 앱은 닫지 않으면 옛 화면이 계속 남는다).
+  // 입력 중이거나 세트를 체크한 운동 중이면 건너뛰고 다음에 앱을 볼 때 다시 확인한다.
+  async function checkAppUpdate() {
+    if (!location.protocol.startsWith('http') || document.hidden) return;
+    try {
+      const res = await fetch(`./sw.js?check=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const m = (await res.text()).match(/workout-logger-v3-(\w+)/);
+      if (!m || m[1] === APP_BUILD) return;
+      const el = document.activeElement;
+      const typing = el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName);
+      const training = ['Pull', 'Push', 'Legs'].some(sp => (workoutState[sp] || []).some(e => e && (e.done || (e.doneSets || []).length > 0)));
+      const modal = document.querySelector('#confirmModal.open, #baseModal.open, #goalModal.open, #checkModal.open');
+      if (typing || training || modal || sessionStorage.getItem('wl_update_try') === m[1]) return;
+      sessionStorage.setItem('wl_update_try', m[1]);
+      location.reload();
+    } catch (e) {}
+  }
   function syncOnResume() {
     if (!document.hidden && webhookConfig.url && webhookConfig.autoPullOnOpen && Date.now() - lastSyncAt > 60000) {
       runSync({ push: webhookConfig.autoSync, silent: true });
@@ -6398,9 +6417,13 @@
     renderExercises();
     renderBottomBar('workout');
   }
+  setText('appBuildText', `앱 버전 ${APP_BUILD.slice(4)}`);
   initSyncState();
   setTimeout(syncOnResume, 600);
   document.addEventListener('visibilitychange', syncOnResume);
+  setTimeout(checkAppUpdate, 1500);
+  document.addEventListener('visibilitychange', checkAppUpdate);
+  window.addEventListener('pageshow', e => { if (e.persisted) checkAppUpdate(); });
   window.addEventListener('online', () => { lastSyncAt = 0; syncOnResume(); });
   if (location.protocol === 'https:' || location.protocol === 'http:') {
     if (!document.querySelector('link[rel="manifest"]')) {
