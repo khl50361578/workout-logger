@@ -117,8 +117,8 @@
   .meta-grid .field { min-width: 0; }
   .sleep-note { margin-top: 8px; font-size: 12px; line-height: 1.5; color: #fbbf24; }
   .sleep-note button { margin-top: 6px; }
-  .field input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; height: 42px; padding-top: 0; padding-bottom: 0; }
-  .field input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+  .field input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; height: 40px; padding-top: 0; padding-bottom: 0; line-height: 38px; }
+  .field input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; height: 38px; line-height: 38px; }
   .field label {
     display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 600;
   }
@@ -1210,7 +1210,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20270101a'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270101b'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
