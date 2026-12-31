@@ -924,13 +924,13 @@
         </div>
         <div class="webhook-box" id="webhookBox">
           <div class="card-title-row" style="margin-bottom:8px;">
-            <div class="card-title" style="font-size:13px;">Google Sheets 웹훅 (선택)</div>
+            <div class="card-title" style="font-size:13px;">Google Sheets 자동 기록</div>
             <span class="webhook-badge" id="webhookBadge">미설정 · 오프라인</span>
           </div>
           <input type="url" class="webhook-input" id="inpWebhookUrl" placeholder="https://script.google.com/macros/s/.../exec (비워두면 오프라인)" />
           <input type="password" class="webhook-input" id="inpWebhookToken" placeholder="동기화 암호(PIN) · Apps Script SYNC_TOKEN과 동일 (선택)" autocomplete="off" />
           <div class="btn-row">
-            <button type="button" class="small-btn" id="btnWebhookSave">웹훅 저장</button>
+            <button type="button" class="small-btn" id="btnWebhookSave">저장하고 연결</button>
             <button type="button" class="small-btn" id="btnWebhookSync" disabled>시트로 전송</button>
           </div>
           <div class="btn-row" style="margin-top:6px;">
@@ -1210,7 +1210,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20261229j'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270101a'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -6291,18 +6291,23 @@
       showToast('올바른 웹훅 URL 형식이 아닙니다.');
       return;
     }
+    // 처음 연결하면 자동 전송·자동 동기화를 모두 켜고 바로 한 번 합친다(양쪽 기록을 모두 남기는 병합)
+    const first = !webhookConfig.url;
     const chk = $id('chkWebhookAuto');
     const chkPull = $id('chkWebhookAutoPull');
+    if (first) {
+      saveJSON('wl_pre_connect_v1', { savedAt: Date.now(), history, inbodyHistory, goalBand }); // 연결 직전 기록 사본
+    }
     webhookConfig = {
       url: raw,
       token,
-      autoSync: Boolean(chk ? chk.checked : true),
-      autoPullOnOpen: Boolean(chkPull ? chkPull.checked : true)
+      autoSync: first || Boolean(chk && chk.checked),
+      autoPullOnOpen: first || Boolean(chkPull && chkPull.checked)
     };
     saveJSON(LS_WEBHOOK, webhookConfig);
+    if (document.activeElement) document.activeElement.blur();
     renderWebhookUI();
-    setText('webhookStatus', '웹훅 설정이 저장되었습니다. [시트에서 불러오기] 또는 [시트로 전송]으로 바로 동기화하세요.');
-    showToast('웹훅 설정 저장 완료');
+    runSync({ push: webhookConfig.autoSync, silent: false });
   });
   onEl('chkWebhookAuto', 'change', (e) => {
     if (!webhookConfig.url) {
