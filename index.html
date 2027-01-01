@@ -675,7 +675,15 @@
   .webhook-status { font-size: 11px; color: var(--subtle); margin-top: 6px; line-height: 1.4; }
 
   /* 오늘 탭 */
-  .tabs { grid-template-columns: repeat(6, 1fr); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sections { display: flex; gap: 4px; padding: 4px; background: var(--slot); border-radius: 13px; }
+  .sections button {
+    border: 0; background: transparent; color: var(--muted); font-size: 15px; font-weight: 700;
+    min-width: 76px; min-height: 38px; padding: 0 16px; border-radius: 10px; cursor: pointer;
+  }
+  .app[data-tab="Today"] .sections .sec-today, .app:not([data-tab="Today"]) .sections .sec-workout { background: var(--accent); color: #081214; }
+  .app[data-tab="Today"] #navTabs, .app[data-tab="Today"] #todayBadge { display: none; }
+  .sections button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .today-h { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
   .today-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
   .hb-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -724,14 +732,15 @@
 <div class="app">
   <header>
     <div class="header-top">
-      <div class="brand">
-        <span class="brand-dot" id="brandDot"></span>
-        <h1>Workout Logger</h1>
-      </div>
+      <h1 class="sr-only">Workout Logger</h1>
+      <nav class="sections" aria-label="화면 선택">
+        <button type="button" class="tab-btn-sec sec-today" id="btnSecToday">오늘</button>
+        <button type="button" class="tab-btn-sec sec-workout" id="btnSecWorkout">운동</button>
+      </nav>
       <div class="date-badge num" id="todayBadge"></div>
     </div>
     <nav class="tabs" id="navTabs">
-      <button type="button" class="tab-btn" data-tab="Today">오늘</button>
+      <button type="button" class="tab-btn" data-tab="Today" hidden>오늘</button>
       <button type="button" class="tab-btn active" data-tab="Pull">Pull</button>
       <button type="button" class="tab-btn" data-tab="Push">Push</button>
       <button type="button" class="tab-btn" data-tab="Legs">Legs</button>
@@ -1309,7 +1318,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20270101c'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270101d'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -3563,6 +3572,14 @@
     ? '회복·단축 · 세트 -1 · 휴식 그대로 · 유산소 20분'
     : '표준 볼륨 · 권장 휴식 · 유산소 30분');
 
+  // 맨 위는 오늘 / 운동 두 개. 운동 안에서만 Pull·Push·Legs·추이·체형 메뉴를 보여준다
+  let lastWorkoutTab = '';
+  onEl('btnSecToday', 'click', () => document.querySelector('.tab-btn[data-tab="Today"]').click());
+  onEl('btnSecWorkout', 'click', () => {
+    if (activeTab !== 'Today') return;
+    document.querySelector(`.tab-btn[data-tab="${lastWorkoutTab || getRecommendedNextSplit().next}"]`).click();
+  });
+
   // Tab navigation
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3580,6 +3597,8 @@
       }
 
       document.querySelector('.app').dataset.tab = activeTab;
+      if (activeTab !== 'Today') lastWorkoutTab = activeTab;
+      window.scrollTo(0, 0);
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       if (['Pull', 'Push', 'Legs'].includes(activeTab)) {
         body3D.stopLoop();
