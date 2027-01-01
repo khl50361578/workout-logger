@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0c0e12" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Workout" />
+<meta name="apple-mobile-web-app-title" content="하루띠" />
 <link rel="manifest" href="./manifest.webmanifest" />
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-<title>Workout Logger · 3분할 운동 기록</title>
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/haruddi-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/haruddi-192.png" />
+<title>하루띠</title>
 <style>
   :root {
     --bg: #0c0e12;
@@ -851,7 +851,7 @@
 <div class="app">
   <header>
     <div class="header-top">
-      <h1 class="sr-only">Workout Logger</h1>
+      <h1 class="sr-only">하루띠</h1>
       <button type="button" class="back-btn" id="btnBackToday"><span aria-hidden="true">‹</span> 오늘</button>
       <div class="date-badge num" id="todayBadge"></div>
     </div>
@@ -989,6 +989,11 @@
           <button type="button" class="small-btn" id="btnHabitStop">취소</button>
         </div>
       </div>
+      <div class="card" id="habitLinkCard" style="display:none;margin-top:16px;">
+        <div class="card-title">쓰던 기록이 있나요?</div>
+        <div class="today-sub" style="margin:4px 0 12px;font-size:14px;">시트 주소와 PIN을 한 번 넣으면 지금까지의 기록을 불러오고, 다른 기기와도 맞춰집니다.</div>
+        <button type="button" class="hb-act main go" id="btnLinkNow" style="width:100%;">시트 연결하기</button>
+      </div>
       <div id="habitList"></div>
       <button type="button" class="small-btn" id="btnHabitAdd" style="width:100%;min-height:44px;margin-top:10px;">루틴 추가</button>
       <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:14px;"><div class="hb-meta num" id="weekCount"></div><div class="wk" id="weekStrip" role="img"></div></div>
@@ -996,7 +1001,6 @@
         <div class="hb-main"><div class="hb-name num" id="tdWeight"></div><div class="hb-meta num" id="tdGoal"></div></div>
         <button type="button" class="hb-act" id="btnTdRecords">기록 보기</button>
       </div>
-      <div class="hb-meta" id="habitLinkCard" style="display:none;padding-bottom:16px;">이 기기는 아직 시트와 연결되지 않았습니다. 오른쪽 위 설정에서 휴대폰과 같은 주소와 PIN을 넣으면 서로 맞춰집니다.</div>
     </section>
 
     <section class="view" id="view-Records">
@@ -1442,7 +1446,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20270101f'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270101g'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -7688,10 +7692,10 @@
   onEl('btnHabitPause', 'click', toggleHabitTimer);
   onEl('btnHabitDone', 'click', () => finishHabitTimer(false));
   onEl('btnHabitStop', 'click', () => { setHabitTimer(null); renderToday(); });
-  onEl('btnHabitLink', 'click', () => {
+  ['btnHabitLink', 'btnLinkNow'].forEach(x => onEl(x, 'click', () => {
     openFromToday(() => tabBtn('Trend').click());
     $id('webhookBox').scrollIntoView({ block: 'center' });
-  });
+  }));
   function openHabitModal(id) {
     habitEditId = id || null;
     const h = id ? habits.items[id] : { name: '', min: '', slot: 'any' };

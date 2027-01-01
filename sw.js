@@ -1,11 +1,11 @@
-const CACHE_NAME = 'workout-logger-v3-20270101f';
+const CACHE_NAME = 'workout-logger-v3-20270101g';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/apple-touch-icon.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/haruddi-180.png',
+  './icons/haruddi-192.png',
+  './icons/haruddi-512.png'
 ];
 
 self.addEventListener('install', (event) => {
