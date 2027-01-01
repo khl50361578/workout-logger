@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workout-logger-v3-20270101d';
+const CACHE_NAME = 'workout-logger-v3-20270101e';
 const CORE_ASSETS = [
   './',
   './index.html',
