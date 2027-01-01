@@ -901,6 +901,34 @@
   .skin-row button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .skin-row i { display: block; height: 74px; margin-bottom: 8px; }
   @media (min-width: 900px) { body.soft .rc-box { padding: 22px 18px; } }
+  /* PC 대시보드: 1100px 이상에서만 */
+  #pcMid, #pcRight, #pcYear { display: none; }
+  @media (min-width: 1100px) {
+    .app[data-tab="Today"] { max-width: 1520px; padding-bottom: 32px; }
+    .app[data-tab="Today"] main { padding: 18px 32px 0; }
+    .app[data-tab="Today"] .td-head { font-size: 34px; margin-bottom: 14px; }
+    .td-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; }
+    #pcMid, #pcRight, #pcYear { display: block; }
+    .td-left .td-add { margin-top: 0; }
+    .td-left > .card { margin-top: 0 !important; }
+    #weekBox { display: none; }
+    .pc-card { background: var(--card); border-radius: 22px; padding: 18px 20px; margin-bottom: 16px; }
+    .pc-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; min-height: 44px; }
+    .pc-h h3 { margin: 0; font-size: 17px; font-weight: 700; }
+    .pc-line { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 15px; }
+    .pc-line span:last-child { color: var(--muted); white-space: nowrap; }
+    .pc-line.done { color: var(--muted); }
+    .pc-st { padding: 10px 0 14px; } .pc-st + .pc-st { border-top: 1px solid var(--line); }
+    .pc-st .pc-h { margin-bottom: 4px; }
+    .pc-st .hb-meta { font-size: 14px; line-height: 1.6; }
+    .pc-big { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+    #pcRight .rc-cal button { aspect-ratio: auto; height: 38px; }
+    #pcYear { margin-top: 16px; }
+    #pcYear .heat-wrap { overflow: visible; }
+    #pcYear .heat { width: 100%; grid-template-rows: 18px repeat(7, 17px); grid-auto-columns: minmax(0, 1fr); }
+    #pcYear .heat i { cursor: pointer; }
+    #pcYear .heat i.off::after { top: 8px; }
+  }
 </style>
 </head>
 <body>
@@ -1035,6 +1063,8 @@
       <button type="button" class="band" id="dayBand" aria-expanded="false"></button>
       <div class="band-hours num" id="bandHours" aria-hidden="true"></div>
       <div class="band-detail num" id="bandDetail" aria-live="polite"></div>
+      <div class="td-grid">
+      <div class="td-left">
       <div class="card hb-timer" id="habitTimerCard" style="display:none;margin-top:16px;">
         <div class="card-title" id="habitTimerName"></div>
         <div class="hb-clock num" id="habitClock" role="timer">15:00</div>
@@ -1056,12 +1086,17 @@
       </form>
       <div id="habitList"></div>
       <button type="button" class="small-btn" id="btnHabitAdd" style="width:100%;min-height:44px;margin-top:10px;">루틴 추가</button>
-      <div class="hb-box" style="margin-top:20px;padding:14px 14px 2px;"><div class="hb-meta num" id="weekCount"></div><div class="wk" id="weekStrip" role="img"></div>
+      <div class="hb-box" id="weekBox" style="margin-top:20px;padding:14px 14px 2px;"><div class="hb-meta num" id="weekCount"></div><div class="wk" id="weekStrip" role="img"></div>
       <div class="td-weight" style="border-top:0;margin-top:0;">
         <div class="hb-main"><div class="hb-name num" id="tdWeight"></div><div class="hb-meta num" id="tdGoal"></div></div>
         <button type="button" class="hb-act" id="btnTdRecords">기록 보기</button>
       </div>
       </div>
+      </div>
+      <div id="pcMid"></div>
+      <div id="pcRight"></div>
+      </div>
+      <div id="pcYear"></div>
     </section>
 
     <section class="view" id="view-Records">
@@ -1539,7 +1574,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20270101j'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270101k'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -7387,6 +7422,7 @@
     const diff = w ? getLatestWeight() - goalBand.target : 0;
     setText('tdGoal', !w ? '공복 체중을 입력하면 여기에 보여요' : diff > 0 ? `목표 ${goalBand.target.toFixed(1)}kg까지 ${diff.toFixed(1)}kg` : `목표 ${goalBand.target.toFixed(1)}kg 달성`);
     renderWeekStrip();
+    renderPc();
     $id('habitLinkCard').style.display = webhookConfig.url ? 'none' : 'block';
     renderHabitTimer();
   }
@@ -7708,18 +7744,22 @@
   function legendHtml(pick) {
     return `<div class="rc-leg">${pick === 'all' ? '적음 <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i> 많음 (4번 이상)' : '<i class="lv4"></i> 한 날'}<span style="margin-left:10px;">가로줄은 쉬는 날</span></div>`;
   }
-  function yearHtml(data, pick, today) {
-    const e = escapeHtml;
-    const y = recView.year;
+  function heatHtml(y, data, pick, today, c) {
     const a = `${y}-01-01`;
-    const b = `${y}-12-31`;
-    const c = countIn(data, pick, a, b);
     const day0 = new Date(y, 0, 1).getDay();
     const total = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 86400000);
     const all = Array.from({ length: total }, (_, i) => addDays(a, i));
     const col = i => Math.floor((i + day0) / 7) + 1;
     const cells = all.map((d, i) => `<i style="grid-column:${col(i)};grid-row:${(i + day0) % 7 + 2}" data-rc-day="${d}" class="${d > today ? 'fut' : `lv${levelOf(data.map[d], pick)}`} ${data.off[d] ? 'off' : ''} ${d === habitDay() ? 'now' : ''}"></i>`).join('');
     const months = all.map((d, i) => d.endsWith('-01') ? `<span class="mo num" style="grid-column:${col(i) + (i && (i + day0) % 7 ? 1 : 0)};grid-row:1">${Number(d.slice(5, 7))}월</span>` : '').join('');
+    return `<div class="heat" role="img" aria-label="${y}년 달력. ${c.days}일 동안 ${c.n}번">${months}${cells}</div>`;
+  }
+  function yearHtml(data, pick, today) {
+    const e = escapeHtml;
+    const y = recView.year;
+    const a = `${y}-01-01`;
+    const b = `${y}-12-31`;
+    const c = countIn(data, pick, a, b);
     const ws = dailyWeights();
     const mm = Array.from({ length: 12 }, (_, i) => {
       const p = `${y}-${String(i + 1).padStart(2, '0')}`;
@@ -7731,7 +7771,7 @@
     return `
       <div class="rc-head num">${c.n ? `${c.days}일 동안 ${c.n}번 했어요` : '아직 기록이 없어요'}</div>
       <div class="rc-sub">${pick === 'all' ? '많이 한 날일수록 색이 진해요' : '한 날에 색이 차요'}</div>
-      <div class="heat-wrap" id="heatWrap"><div class="heat" role="img" aria-label="${y}년 달력. ${c.days}일 동안 ${c.n}번">${months}${cells}</div></div>
+      <div class="heat-wrap" id="heatWrap">${heatHtml(y, data, pick, today, c)}</div>
       <div class="rc-detail num" aria-live="polite">${recView.day && recView.day.startsWith(String(y)) ? e(dayText(recView.day, data, pick)) : '칸을 누르면 그날 한 일이 나와요.'}</div>
       ${legendHtml(pick)}
       <div class="rc-two"><div><div class="rc-h">월별 횟수</div>${barSvg(mm.map(x => x.n), pick)}</div>
@@ -7777,6 +7817,88 @@
     renderRecords();
   });
   onEl('btnTdRecords', 'click', () => openFromToday(() => { recView = { mode: recView.mode, ym: '', year: 0, pick: 'all', day: '' }; tabBtn('Records').click(); }));
+
+  // ---- PC 대시보드 ---- 넓은 화면에서만 그린다. 모두 기존 기록으로 계산하며 따로 저장하지 않는다
+  const pcWide = window.matchMedia('(min-width: 1100px)');
+  let pcDay = '';
+  function recentWeightSvg() {
+    const ws = dailyWeights();
+    const from = addDays(todayISO(), -60);
+    const ds = Object.keys(ws).filter(d => d >= from).sort();
+    if (ds.length < 2) return '<div class="hb-meta" style="padding:14px 0;">체중을 두 번 이상 기록하면 그래프가 나와요.</div>';
+    const goal = goalBand.target;
+    const lo = Math.min(goal, ...ds.map(d => ws[d])) - 0.3;
+    const hi = Math.max(goal, ...ds.map(d => ws[d])) + 0.3;
+    const t0 = parseISOUtcMs(ds[0]);
+    const span = Math.max(1, parseISOUtcMs(ds[ds.length - 1]) - t0);
+    const X = d => 10 + (parseISOUtcMs(d) - t0) / span * 340;
+    const Y = w => 12 + (hi - w) / (hi - lo) * 112;
+    const last = ds[ds.length - 1];
+    return `<svg viewBox="0 0 360 156" width="100%" role="img" aria-label="최근 체중: ${formatShortDate(ds[0])} ${ws[ds[0]].toFixed(1)}kg, ${formatShortDate(last)} ${ws[last].toFixed(1)}kg, 목표 ${goal.toFixed(1)}kg">
+      <line x1="0" x2="360" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}" stroke="#2ee6b6" stroke-dasharray="4 5" stroke-opacity="0.7"/><text x="360" y="${(Y(goal) - 6).toFixed(1)}" text-anchor="end" font-size="12" fill="#7fe3c4">목표 ${goal.toFixed(1)}</text>
+      <polyline points="${ds.map(d => `${X(d).toFixed(1)},${Y(ws[d]).toFixed(1)}`).join(' ')}" fill="none" stroke="#ffb070" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${X(last).toFixed(1)}" cy="${Y(ws[last]).toFixed(1)}" r="4.5" fill="#ffb070"/>
+      <text x="10" y="150" font-size="12" fill="currentColor" opacity="0.75">${formatShortDate(ds[0])}</text><text x="350" y="150" text-anchor="end" font-size="12" fill="currentColor" opacity="0.75">${formatShortDate(last)}</text></svg>`;
+  }
+  function renderPc() {
+    const mid = $id('pcMid');
+    if (!mid) return;
+    if (!pcWide.matches) { ['pcMid', 'pcRight', 'pcYear'].forEach(x => { $id(x).innerHTML = ''; }); return; }
+    const e = escapeHtml;
+    const day = habitDay();
+    const today = todayISO();
+    const data = collectDays();
+    const auto = autoDone(day);
+    const split = auto.workout ? auto.workout.split : getRecommendedNextSplit().next;
+    const list = auto.workout && Array.isArray(auto.workout.exercises) ? auto.workout.exercises : (workoutState[split] || []).filter(x => x && !x.skipped);
+    const studies = [];
+    activeHabits().filter(h => courseOf(h) && onDay(h, day)).forEach(h => {
+      const c = courseOf(h);
+      const k = c === 'lang' ? langOf(day) : c;
+      const i = nextLesson(k);
+      const les = STUDY[k].lessons[i];
+      studies.push(`<div class="pc-st"><div class="pc-h"><div><h3>${STUDY[k].name} ${i + 1}과 ${e(les.t)}</h3><div class="hb-meta num">${habitOn(day, h.id) ? '오늘 공부는 끝났어요. 다음에 할 내용이에요' : `전체 ${STUDY[k].lessons.length}과 중 ${doneLessons(k)}과 완료`}</div></div><button type="button" class="hb-act main" data-pc-act="${e(h.id)}">열기</button></div>
+        <div class="hb-meta">${les.p ? les.p.slice(0, 3).map(p => `${e(p[0])} <span style="opacity:.8">${e(p[2])}</span>`).join('<br>') : les.k.map(x => `${e(x[0])}: ${e(x[1])}`).join('<br>')}</div></div>`);
+    });
+    const w = latestWeightText();
+    const diff = w ? getLatestWeight() - goalBand.target : 0;
+    mid.innerHTML = `
+      <div class="pc-card"><div class="pc-h"><h3>${split} 운동</h3><button type="button" class="hb-act main" data-pc-act="workout">열기</button></div>
+        ${list.map(x => `<div class="pc-line ${auto.workout ? 'done' : ''}"><span>${e(x.name)}</span><span class="num">${Array.isArray(x.sets) ? `${x.sets.length}세트` : `${x.w}kg ${x.s}×${x.r}`}</span></div>`).join('') || '<div class="hb-meta">종목이 없어요.</div>'}
+        ${auto.workout ? '<div class="hb-meta" style="margin-top:6px;">오늘 운동을 마쳤어요.</div>' : ''}</div>
+      <div class="pc-card"><div class="pc-h"><div><div class="pc-big num">${w ? `${w}kg` : '체중'}</div><div class="hb-meta num">${!w ? '아직 기록이 없어요' : diff > 0 ? `목표까지 ${diff.toFixed(1)}kg` : '목표를 달성했어요'}</div></div>${auto.weight ? '' : '<button type="button" class="hb-act main" data-pc-act="weight">입력</button>'}</div>${recentWeightSvg()}</div>`;
+
+    const ym = today.slice(0, 7);
+    const y = Number(ym.slice(0, 4));
+    const m = Number(ym.slice(5));
+    const c = countIn(data, 'all', `${ym}-01`, `${ym}-31`);
+    const d0 = new Date(y, m - 1, 1).getDay();
+    const cells = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`).map((d, i) => `<button type="button" class="num lv${levelOf(data.map[d], 'all')} ${data.off[d] ? 'off' : ''} ${d === day ? 'now' : ''} ${d === pcDay ? 'sel' : ''}" data-pc-day="${d}" ${d > today ? 'disabled' : ''} aria-label="${e(dayText(d, data, 'all'))}">${i + 1}</button>`).join('');
+    $id('pcRight').innerHTML = `
+      <div class="pc-card"><div class="pc-h"><h3 class="num">${m}월, ${c.n}번 했어요</h3><button type="button" class="hb-act main" data-pc-act="records">기록 보기</button></div>
+        <div class="rc-cal">${'일월화수목금토'.split('').map(x => `<div class="wd">${x}</div>`).join('')}${d0 ? `<div style="grid-column:span ${d0}"></div>` : ''}${cells}</div>
+        ${pcDay.startsWith(ym) ? `<div class="rc-detail num">${e(dayText(pcDay, data, 'all'))}</div>` : ''}</div>
+      ${studies.length ? `<div class="pc-card" style="padding-top:8px;padding-bottom:6px;">${studies.join('')}</div>` : ''}`;
+
+    const yc = countIn(data, 'all', `${y}-01-01`, `${y}-12-31`);
+    $id('pcYear').innerHTML = `<div class="pc-card"><div class="pc-h"><h3 class="num">${y}년, ${yc.n ? `${yc.days}일 동안 ${yc.n}번 했어요` : '첫 기록을 남겨 보세요'}</h3>${legendHtml('all')}</div><div class="heat-wrap">${heatHtml(y, data, 'all', today, yc)}</div>${pcDay.startsWith(String(y)) ? `<div class="rc-detail num">${e(dayText(pcDay, data, 'all'))}</div>` : ''}</div>`;
+  }
+  onEl('view-Today', 'click', ev => {
+    const a = ev.target.closest('[data-pc-act]');
+    if (a) {
+      const id = a.dataset.pcAct;
+      const b = id === 'records' ? $id('btnTdRecords') : document.querySelector(`#habitList [data-hb-act="${id}"]`);
+      if (b) b.click();
+      return;
+    }
+    const d = ev.target.closest('[data-pc-day], #pcYear [data-rc-day]');
+    if (!d || d.disabled) return;
+    const v = d.dataset.pcDay || d.dataset.rcDay;
+    if (v > todayISO()) return;
+    pcDay = pcDay === v ? '' : v;
+    renderPc();
+  });
+  if (pcWide.addEventListener) pcWide.addEventListener('change', () => { if (activeTab === 'Today') renderToday(); });
 
   // ---- 공부 화면 ----
   let study = null; // { id: 루틴, course, i }
