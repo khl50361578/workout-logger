@@ -903,7 +903,7 @@
   @media (min-width: 900px) { body.soft .rc-box { padding: 22px 18px; } }
   /* PC 대시보드: 1100px 이상에서만 */
   #pcMid, #pcRight, #pcYear { display: none; }
-  @media (min-width: 1100px) {
+  @media (min-width: 1000px) {
     .app[data-tab="Today"] { max-width: 1520px; padding-bottom: 32px; }
     .app[data-tab="Today"] main { padding: 18px 32px 0; }
     .app[data-tab="Today"] .td-head { font-size: 34px; margin-bottom: 14px; }
@@ -930,7 +930,7 @@
     #pcYear .heat i.off::after { top: 8px; }
   }
   /* PC 양식: 운동(왼쪽 입력, 오른쪽 종목)과 공부(왼쪽 내용, 오른쪽 문제) */
-  @media (min-width: 1100px) {
+  @media (min-width: 1000px) {
     body:is([data-tab="Pull"], [data-tab="Push"], [data-tab="Legs"]) .app { max-width: 1400px; }
     body:is([data-tab="Pull"], [data-tab="Push"], [data-tab="Legs"]) main { padding: 20px 24px 0; }
     body:is([data-tab="Pull"], [data-tab="Push"], [data-tab="Legs"]) .tabs { max-width: 560px; }
@@ -948,6 +948,45 @@
     body.soft[data-tab="Study"] .bottom-bar { background: transparent; }
     body[data-tab="Study"] .bottom-bar button { flex: 0 0 260px; pointer-events: auto; }
   }
+  /* 점수판, 물, 잠 */
+  .td-sum { display: flex; align-items: center; gap: 16px; margin: 2px 0 18px; }
+  .td-sum .td-head { margin: 0; font-size: 25px; }
+  .ring { flex: none; width: 88px; height: 88px; }
+  .ring circle { fill: none; stroke-width: 8; }
+  .ring .bg { stroke: var(--slot); }
+  .ring .fg { stroke: var(--warm, #fb923c); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 0.7s ease-out; }
+  .ring text { fill: var(--text); font-size: 30px; font-weight: 700; text-anchor: middle; }
+  .td-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .tile { background: var(--card); border-radius: 22px; padding: 14px; min-width: 0; }
+  .tile-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 15px; font-weight: 700; }
+  .tile-h span { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .tile-b { display: flex; align-items: center; gap: 12px; margin: 10px 0 12px; }
+  .tile-b svg { flex: none; width: 50px; height: 62px; }
+  .tile-n { white-space: nowrap; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .tile-m { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .tile-c { display: flex; gap: 8px; }
+  .tile-c button { border: 0; background: var(--slot); color: var(--text); min-height: 44px; border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; flex: none; width: 44px; }
+  .tile-c button.w { flex: 1; width: auto; }
+  .tile-c button:active { background: var(--line-strong); }
+  .tile-c button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  @media (max-width: 480px) { .tile { padding: 14px 12px; } .tile-b { gap: 9px; } .tile-b svg { width: 42px; } .tile-n { font-size: 17px; } }
+  #waterFill { transition: transform 0.5s ease-out; }
+  #sleepArc { transition: stroke-dashoffset 0.5s ease-out; }
+  /* 모두 끝내면 해가 뜬다 */
+  body.soft::after { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; opacity: 0; transition: opacity 1.4s ease; pointer-events: none;
+    background: radial-gradient(120% 46% at 50% 24%, rgba(255,196,120,0.5), transparent 70%), linear-gradient(#7e3430, #a84f2b 32%, #7a3b31 64%, #43262c); }
+  body.soft[data-done="1"]::after { opacity: 1; }
+  body.soft[data-done="1"] { --muted: #ffe8d6; --card: rgba(52,20,20,0.5); --slot: rgba(255,255,255,0.18); --warm: #ffd89a; --accent: #ffd89a; }
+  @media (prefers-reduced-motion: reduce) { body.soft::after, .ring .fg, #waterFill, #sleepArc { transition: none; } }
+  @media (min-width: 1000px) {
+    .td-hero { display: grid; grid-template-columns: minmax(330px, 0.8fr) 1.6fr; column-gap: 32px; align-items: center; }
+    .td-hero .td-top { grid-column: 1 / -1; }
+    .td-hero .td-sum { margin: 0; } .td-hero .ring { width: 104px; height: 104px; }
+    .app[data-tab="Today"] .td-sum .td-head { font-size: 28px; margin: 0; }
+    .td-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) !important; }
+    .td-tiles { margin: 0 0 16px; gap: 14px; }
+  }
+  @media (min-width: 1000px) and (max-width: 1279px) { .tile-b svg { width: 40px; } .tile-n { font-size: 18px; } .pc-card { padding: 16px; } .td-grid { gap: 14px; } }
 </style>
 </head>
 <body>
@@ -1073,6 +1112,7 @@
     </section>
 
     <section class="view" id="view-Today">
+      <div class="td-hero">
       <div class="td-top">
         <div class="td-date num" id="todayTitle"></div>
         <div class="td-tools">
@@ -1080,11 +1120,30 @@
           <button type="button" id="btnHabitLink" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
         </div>
       </div>
-      <h2 class="td-head num" id="todaySub"></h2>
+      <div class="td-sum">
+        <svg class="ring" viewBox="0 0 100 100" role="img" id="scoreRing" aria-label="오늘 점수"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" id="scoreArc" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/><text class="num" x="50" y="60.500" id="scoreNum">0</text></svg>
+        <div style="min-width:0;"><h2 class="td-head num" id="todaySub"></h2><div class="hb-meta num" id="scoreSub" style="font-size:13px;margin-top:5px;"></div></div>
+      </div>
+      <div>
       <button type="button" class="band" id="dayBand" aria-expanded="false"></button>
       <div class="band-hours num" id="bandHours" aria-hidden="true"></div>
       <div class="band-detail num" id="bandDetail" aria-live="polite"></div>
+      </div>
+      </div>
       <div class="td-grid">
+      <div class="td-side">
+      <div class="td-tiles">
+        <div class="tile"><div class="tile-h">물<span class="num" id="waterGoal"></span></div>
+          <div class="tile-b"><svg viewBox="0 0 50 62" aria-hidden="true"><defs><clipPath id="glassClip"><path d="M8 5h34l-4 50a4 4 0 0 1-4 3.700H16a4 4 0 0 1-4-3.700z"/></clipPath></defs><g clip-path="url(#glassClip)"><rect width="50" height="62" fill="rgba(255,255,255,0.1)"/><g id="waterFill" style="transform:translateY(62px)"><rect y="0" width="50" height="62" fill="#4aa8ea"/><rect y="0" width="50" height="3" fill="#a9dcff"/></g></g><path d="M8 5h34l-4 50a4 4 0 0 1-4 3.700H16a4 4 0 0 1-4-3.700z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2"/></svg>
+            <div style="min-width:0;"><div class="tile-n num" id="waterNum"></div><div class="tile-m num" id="waterMeta"></div></div></div>
+          <div class="tile-c"><button type="button" data-tile="water-" aria-label="물 한 잔 빼기">−</button><button type="button" class="w" data-tile="water+">한 잔</button></div></div>
+        <div class="tile"><div class="tile-h">잠<span class="num" id="sleepGoal"></span></div>
+          <div class="tile-b"><svg viewBox="0 0 50 62" aria-hidden="true"><circle cx="25" cy="31" r="22" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4"/><circle id="sleepArc" cx="25" cy="31" r="22" fill="none" stroke="#b3a4ff" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100" transform="rotate(-90 25 31)"/><path d="M31 20a12 12 0 1 0 5.500 17a10 10 0 0 1-5.500-17z" fill="#f3ecd6"/></svg>
+            <div style="min-width:0;"><div class="tile-n num" id="sleepNum"></div><div class="tile-m" id="sleepMeta"></div></div></div>
+          <div class="tile-c"><button type="button" class="w" data-tile="sleep-" aria-label="잠 30분 빼기">−</button><button type="button" class="w" data-tile="sleep+" aria-label="잠 30분 더하기">+</button></div></div>
+      </div>
+      <div id="pcMid"></div>
+      </div>
       <div class="td-left">
       <div class="card hb-timer" id="habitTimerCard" style="display:none;margin-top:16px;">
         <div class="card-title" id="habitTimerName"></div>
@@ -1114,7 +1173,6 @@
       </div>
       </div>
       </div>
-      <div id="pcMid"></div>
       <div id="pcRight"></div>
       </div>
       <div id="pcYear"></div>
@@ -1595,7 +1653,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20270101l'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270102a'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -7443,6 +7501,8 @@
     setText('tdWeight', w ? `${w}kg` : '체중 기록 없음');
     const diff = w ? getLatestWeight() - goalBand.target : 0;
     setText('tdGoal', !w ? '공복 체중을 입력하면 여기에 보여요' : diff > 0 ? `목표 ${goalBand.target.toFixed(1)}kg까지 ${diff.toFixed(1)}kg` : `목표 ${goalBand.target.toFixed(1)}kg 달성`);
+    renderScore(rows.length - left, rows.length);
+    renderTiles(day, hr);
     renderWeekStrip();
     renderPc();
     $id('habitLinkCard').style.display = webhookConfig.url ? 'none' : 'block';
@@ -7840,8 +7900,55 @@
   });
   onEl('btnTdRecords', 'click', () => openFromToday(() => { recView = { mode: recView.mode, ym: '', year: 0, pick: 'all', day: '' }; tabBtn('Records').click(); }));
 
+  // ---- 점수, 물, 잠 ---- 물과 잠은 habits.log의 "날짜|_water"(잔), "날짜|_sleep"(시간)에 저장한다. 점수에는 넣지 않는다
+  const WATER_GOAL = 10; // 250ml 10잔 = 2.5L
+  const SLEEP_GOAL = 7;
+  function dayNum(day, id) { const r = habits.log[`${day}|${id}`]; return r ? safeNum(r.v, 0) : 0; }
+  function setDayNum(day, id, v) {
+    const k = `${day}|${id}`;
+    const old = habits.log[k];
+    habits.log[k] = { t: Math.max(Date.now(), old ? (Number(old.t) || 0) + 1 : 0), v };
+    saveHabits();
+  }
+  function hourText(h) { const m = Math.round(h * 60); return `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`; }
+  function renderTiles(day, hr) {
+    const w = dayNum(day, '_water');
+    setText('waterGoal', `목표 ${WATER_GOAL}잔`);
+    setText('waterNum', `${w}잔`);
+    const late = hr >= 29 && checkItems.some(c => c && c.key === 'noWaterAfter5');
+    setText('waterMeta', w >= WATER_GOAL ? '다 채웠어요' : late ? '5시 이후엔 조금만' : `${(w * 0.25).toFixed(2).replace(/0$/, '')}L 마셨어요`);
+    $id('waterFill').style.transform = `translateY(${(58 - Math.min(1, w / WATER_GOAL) * 50).toFixed(1)}px)`;
+    const s = dayNum(day, '_sleep');
+    setText('sleepGoal', `목표 ${SLEEP_GOAL}시간`);
+    setText('sleepNum', s ? hourText(s) : '얼마나 잤나요?');
+    $id('sleepNum').style.fontSize = s ? '' : '14px';
+    setText('sleepMeta', !s ? '눌러서 기록해요' : s >= SLEEP_GOAL ? '잘 잤어요' : s >= 6 ? '조금 모자라요' : '많이 부족해요');
+    $id('sleepArc').style.strokeDashoffset = String(100 - Math.min(1, s / SLEEP_GOAL) * 100);
+  }
+  function renderScore(done, total) {
+    const p = total ? Math.round(done / total * 100) : 0;
+    setText('scoreNum', String(p));
+    $id('scoreArc').style.strokeDashoffset = String(p ? 100 - p : 101);
+    $id('scoreArc').style.opacity = p ? 1 : 0;
+    $id('scoreRing').setAttribute('aria-label', `오늘 점수 ${p}점`);
+    setText('scoreSub', p === 100 ? '100점이에요. 이제 쉬어도 돼요' : `${total}개 중 ${done}개 했어요. 다 하면 100점`);
+    document.body.dataset.done = p === 100 ? '1' : '';
+  }
+  onEl('view-Today', 'click', ev => {
+    const b = ev.target.closest('[data-tile]');
+    if (!b) return;
+    const day = habitDay();
+    const k = b.dataset.tile;
+    if (k.startsWith('water')) setDayNum(day, '_water', Math.max(0, Math.min(30, dayNum(day, '_water') + (k === 'water+' ? 1 : -1))));
+    else {
+      const s = dayNum(day, '_sleep');
+      setDayNum(day, '_sleep', s ? Math.max(0, Math.min(16, s + (k === 'sleep+' ? 0.5 : -0.5))) : 6); // 처음 누르면 6시간부터
+    }
+    renderTiles(day, hourIn(day, Date.now()));
+  });
+
   // ---- PC 대시보드 ---- 넓은 화면에서만 그린다. 모두 기존 기록으로 계산하며 따로 저장하지 않는다
-  const pcWide = window.matchMedia('(min-width: 1100px)');
+  const pcWide = window.matchMedia('(min-width: 1000px)');
   let pcDay = '';
   function recentWeightSvg() {
     const ws = dailyWeights();
@@ -7883,8 +7990,7 @@
     const w = latestWeightText();
     const diff = w ? getLatestWeight() - goalBand.target : 0;
     mid.innerHTML = `
-      <div class="pc-card"><div class="pc-h"><div><div class="pc-big num">${w ? `${w}kg` : '체중'}</div><div class="hb-meta num">${!w ? '아직 기록이 없어요' : diff > 0 ? `목표까지 ${diff.toFixed(1)}kg` : '목표를 달성했어요'}</div></div>${auto.weight ? '' : '<button type="button" class="hb-act main" data-pc-act="weight">입력</button>'}</div>${recentWeightSvg()}</div>
-      ${studies.length ? `<div class="pc-card" style="padding-top:8px;padding-bottom:6px;">${studies.join('')}</div>` : ''}`;
+      <div class="pc-card"><div class="pc-h"><div><div class="pc-big num">${w ? `${w}kg` : '체중'}</div><div class="hb-meta num">${!w ? '아직 기록이 없어요' : diff > 0 ? `목표까지 ${diff.toFixed(1)}kg` : '목표를 달성했어요'}</div></div>${auto.weight ? '' : '<button type="button" class="hb-act main" data-pc-act="weight">입력</button>'}</div>${recentWeightSvg()}</div>`;
 
     const ym = today.slice(0, 7);
     const y = Number(ym.slice(0, 4));
@@ -7895,7 +8001,8 @@
     $id('pcRight').innerHTML = `
       <div class="pc-card"><div class="pc-h"><h3 class="num">${m}월, ${c.n}번 했어요</h3><button type="button" class="hb-act main" data-pc-act="records">기록 보기</button></div>
         <div class="rc-cal">${'일월화수목금토'.split('').map(x => `<div class="wd">${x}</div>`).join('')}${d0 ? `<div style="grid-column:span ${d0}"></div>` : ''}${cells}</div>
-        ${pcDay.startsWith(ym) ? `<div class="rc-detail num">${e(dayText(pcDay, data, 'all'))}</div>` : ''}</div>`;
+        ${pcDay.startsWith(ym) ? `<div class="rc-detail num">${e(dayText(pcDay, data, 'all'))}</div>` : ''}</div>
+      ${studies.length ? `<div class="pc-card" style="padding-top:8px;padding-bottom:6px;">${studies.join('')}</div>` : ''}`;
 
     const yc = countIn(data, 'all', `${y}-01-01`, `${y}-12-31`);
     $id('pcYear').innerHTML = `<div class="pc-card"><div class="pc-h"><h3 class="num">${y}년, ${yc.n ? `${yc.days}일 동안 ${yc.n}번 했어요` : '첫 기록을 남겨 보세요'}</h3>${legendHtml('all')}</div><div class="heat-wrap">${heatHtml(y, data, 'all', today, yc)}</div>${pcDay.startsWith(String(y)) ? `<div class="rc-detail num">${e(dayText(pcDay, data, 'all'))}</div>` : ''}</div>`;
@@ -8082,6 +8189,8 @@
       openedFor = kind;
       const done = kind === 'workout' && autoDone(day).workout;
       openFromToday(() => tabBtn(done ? done.split : getRecommendedNextSplit().next).click());
+      const sl = dayNum(day, '_sleep');
+      if (kind === 'workout' && !done && sl && $id('inpSleep') && !$id('inpSleep').value) $id('inpSleep').value = sl;
       if (kind === 'weight' && inpWeight) { inpWeight.focus(); inpWeight.select(); }
     } else if (b.dataset.hbAct) {
       const c = courseOf(habits.items[b.dataset.hbAct]);
