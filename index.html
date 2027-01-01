@@ -1513,7 +1513,7 @@
         <div class="field"><label for="todoDate">날짜</label><input type="date" id="todoDate" class="num" /></div>
         <div class="field"><label for="todoTime">시각 (없으면 비움)</label><input type="time" id="todoTime" class="num" /></div>
       </div>
-      <button type="button" class="small-btn" id="todoLater" style="width:100%;min-height:44px;margin-bottom:10px;">내일로 미루기</button>
+      <button type="button" class="small-btn" id="todoLater" style="width:100%;min-height:44px;margin-bottom:10px;">하루 미루기</button>
       <div class="btn-row">
         <button type="button" class="btn-primary" id="todoSave">저장</button>
         <button type="button" class="small-btn" id="todoDelete" style="color:var(--danger);">삭제</button>
@@ -1653,7 +1653,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20270102a'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270102b'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -7187,7 +7187,7 @@
 
   // ---- 오늘 탭: 루틴 ----
   // habits = { items: { id: { t, name, min, slot, off } }, log: { "날짜|id": { t, v } } }  (t: 마지막 수정 시각)
-  // 운동 기록(wl_history_v1)과 따로 저장한다. 낮 12시에 다음 날로 넘어가므로 야간 근무 중에 체크가 초기화되지 않는다.
+  // 운동 기록(wl_history_v1)과 따로 저장한다. 하루는 달력 날짜(0시~24시)다. 0102a까지는 낮 12시에 날짜가 바뀌었다.
   const LS_HABITS = 'wl_habits_v1';
   const LS_HABIT_TIMER = 'wl_habit_timer_v1';
   const HABIT_SLOTS = { wake: '기상 후', work: '근무 중', after: '퇴근 후', bed: '자기 전', any: '아무 때나' };
@@ -7201,7 +7201,7 @@
   let habitSyncTimer = null;
   function isoOf(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   function addDays(iso, n) { const p = iso.split('-').map(Number); return isoOf(new Date(p[0], p[1] - 1, p[2] + n)); }
-  function habitDay() { return isoOf(new Date(Date.now() - 12 * 3600 * 1000)); }
+  function habitDay() { return isoOf(new Date()); }
   function dayLabel(iso) {
     const p = iso.split('-').map(Number);
     return { md: `${p[1]}월 ${p[2]}일`, d: p[2], w: '일월화수목금토'[new Date(p[0], p[1] - 1, p[2]).getDay()] };
@@ -7226,11 +7226,11 @@
   }
   // 체중·운동은 저장된 기록을 보고 자동으로 완료 처리한다
   function autoDone(day) {
-    const start = new Date(`${day}T12:00:00`).getTime();
+    const start = dayStart(day);
+    const noon = start + 12 * 3600000; // 아침 운동 기록에 딸린 체중은 공복 체중으로 보지 않는다
     const stamp = h => { const s = syncState && syncState.history[`${h.date}|${h.split}`]; return s ? Number(s.t) || 0 : 0; };
-    const next = addDays(day, 1);
-    const weight = history.find(h => h && h.date === day && safeNum(h.weight, 0) > 0 && (stamp(h) >= start || (h.split === 'Weight' && stamp(h) < 1e6)));
-    const workout = history.find(h => h && h.date === next && !isNonWorkoutSession(h));
+    const weight = history.find(h => h && h.date === day && safeNum(h.weight, 0) > 0 && (h.split === 'Weight' || stamp(h) >= noon));
+    const workout = history.find(h => h && h.date === day && !isNonWorkoutSession(h));
     const late = t => t >= start ? t : 0; // 시트에서 직접 넣은 기록은 시각을 모르므로 띠에 찍지 않는다
     return { weight, workout, weightT: weight ? late(stamp(weight)) : 0, workoutT: workout ? late(stamp(workout)) : 0 };
   }
@@ -7366,9 +7366,9 @@
         k: [['%와 %p', '비율의 변화 · 비율끼리의 차이'], ['기저효과', '비교 시점이 유난히 낮거나 높아 생기는 착시'], ['시장 예상치', '발표 전에 예상한 값']], d: '오늘 경제 기사 하나를 골라 사실 한 줄, 해석 한 줄로 나눠 적어 보세요. 4주 과정이 끝났습니다.', q: ['금리가 3%에서 4%로 오른 것을 바르게 말하면?', ['1% 올랐다', '1%p 올랐다', '4%p 올랐다'], 1, '비율끼리의 차이는 %p입니다. 비율의 변화로 말하면 약 33% 오른 것입니다.'] }
     ] }
   };
-  const WORK_START = 21; // 근무 21시~다음 날 6시
-  const WORK_END = 30;
-  const WORKOUT_AT = 31; // 운동은 퇴근 후 7시쯤
+  const WORK_START = 21; // 근무 21시~다음 날 6시. '쉬는 날'은 그날 밤 근무가 없다는 뜻
+  const WORK_END = 6;
+  const WORKOUT_AT = 7; // 운동은 퇴근 후 7시쯤
   const COURSE_RULES = [['lang', /외국어|일본어|영어/], ['stock', /주식/], ['econ', /경제/]];
   // 루틴에서 여는 바깥 주소. https 주소만 쓰고, 공개 코드가 아니라 기기와 본인 시트에만 저장한다
   function safeUrl(u) {
@@ -7400,8 +7400,8 @@
     if (open >= 0) return open;
     return L.map((x, i) => i).sort((a, b) => lessonLog(c, a).t - lessonLog(c, b).t)[0];
   }
-  function dayStart(day) { return new Date(`${day}T12:00:00`).getTime(); }
-  function hourIn(day, t) { return 12 + (t - dayStart(day)) / 3600000; } // 낮 12시=12, 다음 날 6시=30
+  function dayStart(day) { return new Date(`${day}T00:00:00`).getTime(); }
+  function hourIn(day, t) { return (t - dayStart(day)) / 3600000; }
   function hm(t) { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
   function onDay(h, day) { return !Array.isArray(h.days) || !h.days.length || h.days.includes(weekdayOf(day)); }
   function todayRows(day) {
@@ -7443,6 +7443,7 @@
     const hr = hourIn(day, now);
     const L = dayLabel(day);
     const dayOff = habitOn(day, '_off');
+    const nightOff = habitOn(addDays(day, -1), '_off'); // 어젯밤 근무가 없었던 날
     const all = todayRows(day);
     const rows = all.filter(r => !r.off);
     const later = all.filter(r => r.off);
@@ -7456,33 +7457,32 @@
     const until = h => { const m = Math.max(1, Math.ceil((h - hr) * 60)); return `${m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ' ' : ''}` : ''}${m % 60 ? `${m % 60}분` : ''}`; };
     let head = `오늘 할 일 ${left}개 남았어요`;
     if (!left) head = '오늘 할 일을 다 했어요';
-    else if (!dayOff && hr < WORK_START) head = `출근까지 ${until(WORK_START)}`;
-    else if (!dayOff && hr < WORK_END) head = `퇴근까지 ${until(WORK_END)}`;
-    else if (hr >= WORK_END && !workout.on) head = `${workout.name}할 시간이에요`;
+    else if (!nightOff && hr < WORK_END) head = `퇴근까지 ${until(WORK_END)}`;
+    else if (!nightOff && hr < 12 && !workout.on) head = `${workout.name}할 시간이에요`;
+    else if (!dayOff) head = hr < WORK_START ? `출근까지 ${until(WORK_START)}` : `퇴근까지 ${until(24 + WORK_END)}`;
     setText('todaySub', head);
 
     // 하루 시간띠
     const marks = rows.filter(r => r.on && r.t >= dayStart(day) && r.t < dayStart(day) + 86400000).sort((a, b) => a.t - b.t);
-    const early = hr < 17 || marks.some(m => hourIn(day, m.t) < 17) || rows.some(r => r.at && r.at < 17);
-    const from = early ? 12 : 17;
-    const pos = h => Math.max(0, Math.min(100, (h - from) / (36 - from) * 100));
+    const pos = h => Math.max(0, Math.min(100, h / 24 * 100));
+    const shift = (a, b) => `<span class="band-work" style="left:${pos(a).toFixed(1)}%;width:${(pos(b) - pos(a)).toFixed(1)}%">근무</span>`;
     const px = h => `${Math.max(2.5, Math.min(97.5, pos(h))).toFixed(1)}%`;
     const band = $id('dayBand');
     band.classList.toggle('all', !left);
-    band.innerHTML = `<span class="band-track"><span class="band-past" style="width:${pos(hr).toFixed(1)}%"></span>${dayOff ? '' : `<span class="band-work" style="left:${pos(WORK_START).toFixed(1)}%;width:${(pos(WORK_END) - pos(WORK_START)).toFixed(1)}%">근무</span>`}</span>
+    band.innerHTML = `<span class="band-track"><span class="band-past" style="width:${pos(hr).toFixed(1)}%"></span>${nightOff ? '' : shift(0, WORK_END)}${dayOff ? '' : shift(WORK_START, 24)}</span>
       <span class="band-now" style="left:${px(hr)}"></span>
-      ${!workout.on && !dayOff ? `<span class="band-dot plan" style="left:${px(WORKOUT_AT)}"></span>` : ''}
+      ${!workout.on && !nightOff ? `<span class="band-dot plan" style="left:${px(WORKOUT_AT)}"></span>` : ''}
       ${rows.filter(r => r.at).map(r => `<span class="band-dot plan o" style="left:${px(r.at)}"></span>`).join('')}
       ${marks.map(m => `<span class="band-dot ${m.id === 'workout' ? 'w' : ''}" style="left:${px(hourIn(day, m.t))}"></span>`).join('')}`;
     band.setAttribute('aria-label', `하루 시간띠. 지금 ${hm(now)}, 완료 ${marks.length}개. 누르면 완료한 시각을 보여줘요`);
-    $id('bandHours').innerHTML = (dayOff ? [18, 24, 30] : [WORK_START, WORK_END]).map(h => `<span style="left:${pos(h).toFixed(1)}%">${h % 24}시</span>`).join('')
-      + `<span class="s" style="left:0">${from}시</span><span class="e" style="left:100%">낮 12시</span>`;
+    $id('bandHours').innerHTML = [6, 12, dayOff ? 18 : WORK_START].map(h => `<span style="left:${pos(h).toFixed(1)}%">${h}시</span>`).join('')
+      + `<span class="s" style="left:0">0시</span><span class="e" style="left:100%">24시</span>`;
     const open = band.getAttribute('aria-expanded') === 'true';
     setText('bandDetail', !open ? '' : marks.length ? marks.map(m => `${hm(m.t)} ${m.name}`).join(', ') : '완료하면 그 시각에 점이 찍혀요.');
 
     // 지금 시간대를 맨 위로
-    const cur = hr < WORK_START ? 'wake' : hr < WORK_END ? 'work' : 'after';
-    const order = [cur, 'todo'].concat(HABIT_ORDER.filter(s => s !== cur));
+    const cur = hr < WORK_END && !nightOff ? 'work' : hr < 12 && !nightOff ? 'after' : hr < WORK_START || dayOff ? 'wake' : 'work';
+    const order = [cur, 'todo'].concat(['after', 'bed', 'wake', 'work', 'any'].filter(s => s !== cur));
     const first = rows.find(r => r.act === '완료') || rows.find(r => r.slot === cur && !r.on) || rows.find(r => r.slot === 'any' && !r.on);
     const row = r => `
       <div class="hb-row ${r.on ? 'on' : ''}">
@@ -7549,9 +7549,9 @@
 
   // ---- 그날 할 일 ----
   // 루틴과 같은 habits.items에 { todo: 1, date: 달력 날짜, time: 'HH:MM' 또는 '', done: 끝낸 하루 }로 저장해 기기끼리 맞춘다.
-  // 시각이 오전(낮 12시 전)이면 전날 저녁부터 이어지는 하루에 보여준다. 못 끝낸 일은 다음 날에도 남는다.
+  // 적힌 날짜에 보여준다. 못 끝낸 일은 다음 날에도 남는다.
   function isTodo(h) { return Boolean(h && h.todo); }
-  function todoDay(h) { return h.time && h.time < '12:00' ? addDays(h.date, -1) : h.date; }
+  function todoDay(h) { return h.date; }
   function todoList() {
     return Object.keys(habits.items).map(id => Object.assign({ id }, habits.items[id])).filter(h => isTodo(h) && !h.off && h.name && /^\d{4}-\d{2}-\d{2}$/.test(h.date))
       .sort((a, b) => `${a.date} ${a.time || '99'}`.localeCompare(`${b.date} ${b.time || '99'}`) || (a.id < b.id ? -1 : 1));
@@ -7566,7 +7566,7 @@
   // "내일 10시 치과" → 날짜·시각·이름. 못 알아들은 부분은 이름에 그대로 둔다
   function parseTodo(text, nowMs) {
     const now = new Date(nowMs);
-    const base = isoOf(new Date(nowMs - 12 * 3600 * 1000)); // 지금 하루
+    const base = isoOf(now);
     let s = ` ${text.trim()} `;
     let date = '';
     let m;
@@ -7653,9 +7653,8 @@
     closeTodoModal();
   });
   onEl('todoLater', 'click', () => {
-    const h = habits.items[todoEditId];
-    const to = addDays(habitDay(), 1);
-    putTodo(todoEditId, { date: h.time && h.time < '12:00' ? addDays(to, 1) : to });
+    const d = habits.items[todoEditId].date;
+    putTodo(todoEditId, { date: addDays(d > habitDay() ? d : habitDay(), 1) });
     closeTodoModal();
     showToast(`${dayLabel(habits.items[todoEditId].date).md}로 미뤘어요.`);
   });
@@ -7679,7 +7678,7 @@
   }
 
   // ---- 기록 화면: 월간·연간 ----
-  // 저장된 운동 기록과 루틴 체크를 날짜별로 모아 계산만 한다(새로 저장하는 값 없음). 운동은 기록한 날짜, 루틴은 낮 12시 기준 하루
+  // 저장된 운동 기록과 루틴 체크를 날짜별로 모아 계산만 한다(새로 저장하는 값 없음). 운동은 기록한 날짜, 루틴은 체크한 날짜
   let recView = { mode: 'month', ym: '', year: 0, pick: 'all', day: '' };
   function collectDays() {
     const map = {};
@@ -7697,7 +7696,7 @@
       const id = k.slice(at + 1);
       if (!habits.log[k].v || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
       if (id === '_off') off[d] = true;
-      else if (id === 'workout') { if (!worked.has(d) && !worked.has(addDays(d, 1))) put(d, 'workout', '운동'); }
+      else if (id === 'workout') { if (!worked.has(d) && !(worked.has(addDays(d, 1)) && Number(habits.log[k].t) >= dayStart(addDays(d, 1)))) put(d, 'workout', '운동'); }
       else if (habits.items[id] && habits.items[id].name) put(d, isTodo(habits.items[id]) ? 'todo' : id, habits.items[id].name);
     });
     return { map, off };
@@ -7915,7 +7914,7 @@
     const w = dayNum(day, '_water');
     setText('waterGoal', `목표 ${WATER_GOAL}잔`);
     setText('waterNum', `${w}잔`);
-    const late = hr >= 29 && checkItems.some(c => c && c.key === 'noWaterAfter5');
+    const late = hr >= 5 && hr < 12 && checkItems.some(c => c && c.key === 'noWaterAfter5');
     setText('waterMeta', w >= WATER_GOAL ? '다 채웠어요' : late ? '5시 이후엔 조금만' : `${(w * 0.25).toFixed(2).replace(/0$/, '')}L 마셨어요`);
     $id('waterFill').style.transform = `translateY(${(58 - Math.min(1, w / WATER_GOAL) * 50).toFixed(1)}px)`;
     const s = dayNum(day, '_sleep');
@@ -8189,7 +8188,7 @@
       openedFor = kind;
       const done = kind === 'workout' && autoDone(day).workout;
       openFromToday(() => tabBtn(done ? done.split : getRecommendedNextSplit().next).click());
-      const sl = dayNum(day, '_sleep');
+      const sl = dayNum(day, '_sleep') || (hourIn(day, Date.now()) < 12 ? dayNum(addDays(day, -1), '_sleep') : 0); // 아침 운동이면 어제 낮에 잔 시간
       if (kind === 'workout' && !done && sl && $id('inpSleep') && !$id('inpSleep').value) $id('inpSleep').value = sl;
       if (kind === 'weight' && inpWeight) { inpWeight.focus(); inpWeight.select(); }
     } else if (b.dataset.hbAct) {
@@ -8284,9 +8283,9 @@
   renderRecommendedSplitBadge();
   if (!restoredDraft) {
     const initRec = getRecommendedNextSplit();
-    // 퇴근 후 운동 시간(05~11시)에는 추천 운동, 그 밖에는 오늘 화면으로 연다
+    // 퇴근 후 운동 시간(06~11시)에 휴대폰으로 열면 추천 운동, PC와 그 밖의 시간에는 오늘 화면으로 연다
     const openHour = new Date().getHours();
-    const initTab = openHour >= 5 && openHour < 11 ? initRec && initRec.next : 'Today';
+    const initTab = openHour >= 6 && openHour < 11 && !window.matchMedia('(min-width: 1000px)').matches ? initRec && initRec.next : 'Today';
     const initBtn = initTab && document.querySelector(`.tab-btn[data-tab="${initTab}"]`);
     if (initBtn) {
       initBtn.click();
