@@ -790,6 +790,61 @@
     .app[data-tab="Study"] { max-width: 760px; }
     .app[data-tab="Today"] main, .app[data-tab="Study"] main { padding-left: 24px; padding-right: 24px; }
   }
+  /* 기록 화면 */
+  .app[data-tab="Records"] #navTabs { display: none; }
+  .rc-seg { display: flex; gap: 4px; padding: 4px; background: var(--slot); border-radius: 13px; margin-bottom: 14px; }
+  .rc-seg button { flex: 1; border: 0; background: transparent; color: var(--muted); min-height: 40px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .rc-seg button[aria-pressed="true"] { background: #fb923c; color: #1c0f03; }
+  .rc-nav { display: flex; align-items: center; justify-content: space-between; }
+  .rc-nav button { border: 0; background: transparent; color: var(--text); width: 44px; height: 44px; font-size: 24px; cursor: pointer; border-radius: 10px; }
+  .rc-nav button:disabled { color: var(--subtle); opacity: 0.5; cursor: default; }
+  .rc-nav b { font-size: 16px; }
+  .rc-chips { display: flex; gap: 8px; overflow-x: auto; margin: 4px -14px 14px; padding: 2px 14px; scrollbar-width: none; }
+  .rc-chips::-webkit-scrollbar { display: none; }
+  .rc-chips button { flex: none; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .rc-chips button[aria-pressed="true"] { color: var(--text); background: var(--slot); border-color: var(--text); }
+  .rc-head { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.3; }
+  .rc-sub { font-size: 14px; color: var(--muted); margin: 2px 0 16px; }
+  .lv0 { background: var(--slot); } .lv1 { background: #5b3a1e; } .lv2 { background: #8f5526; } .lv3 { background: #c8742f; } .lv4 { background: #fb923c; }
+  .rcw .lv1 { background: #17483c; } .rcw .lv2 { background: #1d7560; } .rcw .lv3 { background: #26ab89; } .rcw .lv4 { background: #2ee6b6; }
+  .rc-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .rc-cal .wd { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 2px; }
+  .rc-cal button { border: 0; aspect-ratio: 1; max-height: 64px; width: 100%; border-radius: 9px; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; position: relative; padding: 0; }
+  .rc-cal button.lv3, .rc-cal button.lv4 { color: #1a0e03; }
+  .rc-cal button:disabled { background: transparent; color: var(--subtle); cursor: default; }
+  .rc-cal .off::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 12px; height: 2px; margin-left: -6px; border-radius: 1px; background: currentColor; }
+  .rc-cal .now, .heat .now { box-shadow: 0 0 0 2px var(--text); }
+  .rc-cal .sel { outline: 2px solid #38bdf8; outline-offset: 2px; }
+  .rc-detail { min-height: 44px; display: flex; align-items: center; font-size: 14px; line-height: 1.5; color: #b3bac9; }
+  .rc-row { display: flex; align-items: baseline; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .rc-row span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .rc-row b { font-size: 17px; }
+  .rc-row small { font-size: 13px; color: var(--muted); min-width: 62px; text-align: right; }
+  .rc-h { font-size: 14px; font-weight: 600; color: var(--muted); margin: 22px 0 8px; }
+  .heat-wrap { overflow-x: auto; padding: 3px 3px 8px; margin: 0 -3px; }
+  .heat { display: grid; grid-auto-flow: column; grid-template-rows: 18px repeat(7, 15px); grid-auto-columns: 15px; gap: 3px; width: max-content; }
+  .heat i { border-radius: 3px; display: block; position: relative; }
+  .heat i.fut { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .heat i.off::after { content: ''; position: absolute; left: 4px; right: 4px; top: 7px; height: 1.5px; background: #b3bac9; }
+  .heat .mo { font-size: 12px; color: var(--muted); white-space: nowrap; width: 0; overflow: visible; line-height: 15px; }
+  .rc-leg { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .rc-leg i { width: 13px; height: 13px; border-radius: 3px; }
+  .rc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .rc-table th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .rc-table th, .rc-table td { text-align: right; padding: 10px 0; border-top: 1px solid var(--line); }
+  .rc-table tr > :first-child { text-align: left; }
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 8px 0 2px; }
+  .wk div { text-align: center; font-size: 12px; color: var(--muted); }
+  .wk i { display: block; height: 22px; border-radius: 6px; margin-top: 4px; position: relative; }
+  .wk i.fut { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .wk i.now { box-shadow: 0 0 0 2px var(--text); }
+  .wk i.off::after { content: ''; position: absolute; left: 50%; margin-left: -6px; width: 12px; top: 10px; height: 2px; background: #b3bac9; }
+  .rc-seg button:focus-visible, .rc-nav button:focus-visible, .rc-chips button:focus-visible, .rc-cal button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  @media (min-width: 900px) {
+    .app[data-tab="Records"] { max-width: 1060px; }
+    .app[data-tab="Records"] main { padding-left: 24px; padding-right: 24px; }
+    .rc-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+  }
 </style>
 </head>
 <body>
@@ -803,6 +858,7 @@
     <nav class="tabs" id="navTabs">
       <button type="button" class="tab-btn" data-tab="Today" hidden>오늘</button>
       <button type="button" class="tab-btn" data-tab="Study" hidden>공부</button>
+      <button type="button" class="tab-btn" data-tab="Records" hidden>기록</button>
       <button type="button" class="tab-btn active" data-tab="Pull">Pull</button>
       <button type="button" class="tab-btn" data-tab="Push">Push</button>
       <button type="button" class="tab-btn" data-tab="Legs">Legs</button>
@@ -935,11 +991,16 @@
       </div>
       <div id="habitList"></div>
       <button type="button" class="small-btn" id="btnHabitAdd" style="width:100%;min-height:44px;margin-top:10px;">루틴 추가</button>
-      <div class="td-weight">
+      <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:14px;"><div class="hb-meta num" id="weekCount"></div><div class="wk" id="weekStrip" role="img"></div></div>
+      <div class="td-weight" style="border-top:0;margin-top:0;">
         <div class="hb-main"><div class="hb-name num" id="tdWeight"></div><div class="hb-meta num" id="tdGoal"></div></div>
-        <button type="button" class="hb-act" id="btnTdTrend">추이 보기</button>
+        <button type="button" class="hb-act" id="btnTdRecords">기록 보기</button>
       </div>
       <div class="hb-meta" id="habitLinkCard" style="display:none;padding-bottom:16px;">이 기기는 아직 시트와 연결되지 않았습니다. 오른쪽 위 설정에서 휴대폰과 같은 주소와 PIN을 넣으면 서로 맞춰집니다.</div>
+    </section>
+
+    <section class="view" id="view-Records">
+      <div id="recordsBody"></div>
     </section>
 
     <section class="view" id="view-Study">
@@ -1381,7 +1442,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20270101e'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270101f'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -1405,7 +1466,7 @@
   let goalBand = sanitizeGoalBand(loadJSON(LS_GOAL, null));
 
   const SPLIT_COLORS = {
-    Pull: '#2ee6b6', Push: '#60a5fa', Legs: '#fbbf24', Today: '#fb923c', Study: '#fb923c', Trend: '#a78bfa', Body: '#38bdf8', Weight: '#38bdf8'
+    Pull: '#2ee6b6', Push: '#60a5fa', Legs: '#fbbf24', Today: '#fb923c', Study: '#fb923c', Records: '#fb923c', Trend: '#a78bfa', Body: '#38bdf8', Weight: '#38bdf8'
   };
 
   const ROUTINES = {
@@ -3668,6 +3729,11 @@
         $id('view-Today').classList.add('active');
         renderToday();
         renderBottomBar('today');
+      } else if (activeTab === 'Records') {
+        body3D.stopLoop();
+        $id('view-Records').classList.add('active');
+        renderRecords();
+        renderBottomBar('records');
       } else if (activeTab === 'Study') {
         body3D.stopLoop();
         $id('view-Study').classList.add('active');
@@ -6319,6 +6385,7 @@
       renderRecommendedSplitBadge();
       syncSliderBounds();
       if (activeTab === 'Today') renderToday();
+      if (activeTab === 'Records') renderRecords();
       if (activeTab === 'Trend') renderTrend();
       if (activeTab === 'Body') renderBodyView();
     }
@@ -7181,6 +7248,7 @@
     setText('tdWeight', w ? `${w}kg` : '체중 기록 없음');
     const diff = w ? getLatestWeight() - goalBand.target : 0;
     setText('tdGoal', !w ? '공복 체중을 입력하면 여기에 보입니다' : diff > 0 ? `목표 ${goalBand.target.toFixed(1)}kg까지 ${diff.toFixed(1)}kg` : `목표 ${goalBand.target.toFixed(1)}kg 달성`);
+    renderWeekStrip();
     $id('habitLinkCard').style.display = webhookConfig.url ? 'none' : 'block';
     renderHabitTimer();
   }
@@ -7214,10 +7282,226 @@
     if (activeTab !== 'Today') tabBtn('Today').click();
   });
   onEl('btnBackToday', 'click', backToToday);
-  onEl('btnTdTrend', 'click', () => openFromToday(() => tabBtn('Trend').click()));
   onEl('btnDayOff', 'click', () => { setHabit(habitDay(), '_off', !habitOn(habitDay(), '_off')); renderToday(); });
   onEl('dayBand', 'click', () => { const b = $id('dayBand'); b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true')); renderToday(); });
   setInterval(() => { if (activeTab === 'Today' && !document.hidden && !document.querySelector('.modal-backdrop.open')) renderToday(); }, 60000);
+
+  // ---- 기록 화면: 월간·연간 ----
+  // 저장된 운동 기록과 루틴 체크를 날짜별로 모아 계산만 한다(새로 저장하는 값 없음). 운동은 기록한 날짜, 루틴은 낮 12시 기준 하루
+  let recView = { mode: 'month', ym: '', year: 0, pick: 'all', day: '' };
+  function collectDays() {
+    const map = {};
+    const off = {};
+    const put = (d, id, name) => { (map[d] = map[d] || []).push({ id, name }); };
+    const worked = new Set();
+    history.forEach(h => {
+      if (!h || !/^\d{4}-\d{2}-\d{2}$/.test(h.date) || isNonWorkoutSession(h)) return;
+      worked.add(h.date);
+      put(h.date, 'workout', `${h.split} 운동`);
+    });
+    Object.keys(habits.log).forEach(k => {
+      const at = k.indexOf('|');
+      const d = k.slice(0, at);
+      const id = k.slice(at + 1);
+      if (!habits.log[k].v || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      if (id === '_off') off[d] = true;
+      else if (id === 'workout') { if (!worked.has(d) && !worked.has(addDays(d, 1))) put(d, 'workout', '운동'); }
+      else if (habits.items[id] && habits.items[id].name) put(d, id, habits.items[id].name);
+    });
+    return { map, off };
+  }
+  function pickDay(list, pick) { return (list || []).filter(x => pick === 'all' || x.id === pick); }
+  function levelOf(list, pick) { const n = pickDay(list, pick).length; return !n ? 0 : pick === 'all' ? Math.min(4, n) : 4; }
+  function dailyWeights() { // 날짜마다 체중 하나
+    const w = {};
+    history.forEach(h => { if (h && safeNum(h.weight, 0) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(h.date)) w[h.date] = Number(h.weight); });
+    return w;
+  }
+  function avg(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; }
+  function dayText(d, data, pick) {
+    const L = dayLabel(d);
+    const names = pickDay(data.map[d], pick).map(x => x.name);
+    return `${L.md} ${L.w}요일: ${names.length ? names.join(', ') : '기록 없음'}${data.off[d] ? ' (쉬는 날)' : ''}`;
+  }
+  function renderWeekStrip() {
+    const box = $id('weekStrip');
+    if (!box) return;
+    const data = collectDays();
+    const day = habitDay();
+    const mon = addDays(day, -((weekdayOf(day) + 6) % 7));
+    const days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(mon, n));
+    box.innerHTML = days.map(d => `<div>${dayLabel(d).w}<i class="${d > todayISO() ? 'fut' : `lv${levelOf(data.map[d], 'all')}`} ${d === day ? 'now' : ''} ${data.off[d] ? 'off' : ''}"></i></div>`).join('');
+    const n = days.reduce((s, d) => s + (data.map[d] || []).length, 0);
+    box.setAttribute('aria-label', `이번 주 ${n}번 완료`);
+    setText('weekCount', `이번 주 ${n}번`);
+  }
+  function renderRecords() {
+    const box = $id('recordsBody');
+    if (!box) return;
+    const e = escapeHtml;
+    const today = todayISO();
+    const data = collectDays();
+    const dates = Object.keys(data.map).concat(Object.keys(dailyWeights())).sort();
+    const firstDay = dates.length && dates[0] < today ? dates[0] : today;
+    if (!recView.ym) recView.ym = habitDay().slice(0, 7);
+    if (!recView.year) recView.year = Number(habitDay().slice(0, 4));
+    const own = activeHabits();
+    if (recView.pick !== 'all' && recView.pick !== 'workout' && !own.some(h => h.id === recView.pick)) recView.pick = 'all';
+    const pick = recView.pick;
+    const chips = [['all', '전체'], ['workout', '운동']].concat(own.map(h => [h.id, h.name]));
+    const isMonth = recView.mode === 'month';
+    const canPrev = isMonth ? recView.ym > firstDay.slice(0, 7) : recView.year > Number(firstDay.slice(0, 4));
+    const canNext = isMonth ? recView.ym < today.slice(0, 7) : recView.year < Number(today.slice(0, 4));
+    const label = isMonth ? `${recView.ym.slice(0, 4)}년 ${Number(recView.ym.slice(5))}월` : `${recView.year}년`;
+    const wheel = $id('heatWrap') ? $id('heatWrap').scrollLeft : null;
+    const chipX = $id('rcChips') ? $id('rcChips').scrollLeft : 0;
+    box.innerHTML = `
+      <div class="rc-seg"><button type="button" data-rc-mode="month" aria-pressed="${isMonth}">월간</button><button type="button" data-rc-mode="year" aria-pressed="${!isMonth}">연간</button></div>
+      <div class="rc-nav"><button type="button" data-rc-go="-1" aria-label="이전" ${canPrev ? '' : 'disabled'}>‹</button><b class="num">${label}</b><button type="button" data-rc-go="1" aria-label="다음" ${canNext ? '' : 'disabled'}>›</button></div>
+      <div class="rc-chips" id="rcChips">${chips.map(c => `<button type="button" data-rc-pick="${e(c[0])}" aria-pressed="${c[0] === pick}">${e(c[1])}</button>`).join('')}</div>
+      <div class="${pick === 'workout' ? 'rcw' : ''}">${isMonth ? monthHtml(data, own, pick, today) : yearHtml(data, pick, today)}</div>
+      <button type="button" class="small-btn" id="btnRecTrend" style="width:100%;min-height:44px;margin:24px 0 8px;">운동·체중 자세히 보기</button>`;
+    $id('rcChips').scrollLeft = chipX;
+    const hw = $id('heatWrap');
+    if (hw) {
+      const cur = hw.querySelector('.now');
+      hw.scrollLeft = wheel !== null ? wheel : cur ? Math.max(0, cur.offsetLeft - hw.clientWidth + 120) : 0;
+    }
+  }
+  function countIn(data, pick, from, to) {
+    let n = 0;
+    let days = 0;
+    Object.keys(data.map).forEach(d => {
+      if (d < from || d > to) return;
+      const c = pickDay(data.map[d], pick).length;
+      n += c;
+      if (c) days++;
+    });
+    return { n, days };
+  }
+  function firstOf(data, pick) { return Object.keys(data.map).filter(d => pickDay(data.map[d], pick).length).sort()[0] || ''; }
+  function monthHtml(data, own, pick, today) {
+    const e = escapeHtml;
+    const ym = recView.ym;
+    const y = Number(ym.slice(0, 4));
+    const m = Number(ym.slice(5));
+    const last = new Date(y, m, 0).getDate();
+    const iso = d => `${ym}-${String(d).padStart(2, '0')}`;
+    const isCur = ym === today.slice(0, 7);
+    const upto = isCur ? Number(today.slice(8)) : last;
+    const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+    const cnt = p => countIn(data, p, iso(1), iso(last));
+    // 지난달을 처음부터 기록했을 때만 같은 날짜까지 비교한다
+    const diff = p => {
+      const f = firstOf(data, p);
+      if (!f || f > `${prev}-01`) return null;
+      return cnt(p).n - countIn(data, p, `${prev}-01`, `${prev}-${String(isCur ? upto : 31).padStart(2, '0')}`).n;
+    };
+    const sign = n => n > 0 ? `+${n}` : n < 0 ? `${n}` : '같음';
+    const c = cnt(pick);
+    const dd = diff(pick);
+    const day0 = new Date(y, m - 1, 1).getDay();
+    const cells = Array.from({ length: last }, (_, i) => iso(i + 1)).map((d, i) => {
+      const lv = levelOf(data.map[d], pick);
+      return `<button type="button" class="num lv${lv} ${data.off[d] ? 'off' : ''} ${d === habitDay() ? 'now' : ''} ${d === recView.day ? 'sel' : ''}" data-rc-day="${d}" ${d > today ? 'disabled' : ''} aria-label="${e(dayText(d, data, pick))}">${i + 1}</button>`;
+    }).join('');
+    const ws = dailyWeights();
+    const wd = Object.keys(ws).filter(d => d.startsWith(ym)).sort();
+    const wDiff = wd.length > 1 ? ws[wd[wd.length - 1]] - ws[wd[0]] : 0;
+    const row = (name, n, unit, d) => `<div class="rc-row"><span>${e(name)}</span><b class="num">${n}${unit}</b><small class="num">${d === null || d === undefined ? '' : `지난달 ${sign(d)}`}</small></div>`;
+    return `
+      <div class="rc-head num">${c.n ? `${c.days}일 동안 ${c.n}번 했습니다` : isCur ? '이번 달 첫 기록을 남겨 보세요' : '기록이 없는 달입니다'}</div>
+      <div class="rc-sub num">${dd === null ? `${pick === 'all' ? '운동과 루틴을 합친 횟수입니다' : '지난달 비교는 한 달 기록이 쌓이면 나옵니다'}` : `지난달 ${isCur ? '이맘때' : '전체'}와 비교하면 ${dd > 0 ? `${dd}번 많습니다` : dd < 0 ? `${-dd}번 적습니다` : '같습니다'}`}</div>
+      <div class="rc-two"><div>
+        <div class="rc-cal">${'일월화수목금토'.split('').map(w => `<div class="wd">${w}</div>`).join('')}${day0 ? `<div style="grid-column:span ${day0}"></div>` : ''}${cells}</div>
+        <div class="rc-detail num" aria-live="polite">${recView.day && recView.day.startsWith(ym) ? e(dayText(recView.day, data, pick)) : '날짜를 누르면 한 일이 나옵니다.'}</div>
+        ${legendHtml(pick)}
+      </div><div>
+        <div class="rc-h">한 달 정리</div>
+        ${row('운동', cnt('workout').n, '번', diff('workout'))}
+        ${own.map(h => row(h.name, cnt(h.id).n, '번', diff(h.id))).join('')}
+        <div class="rc-row"><span>평균 체중</span><b class="num">${wd.length ? `${avg(wd.map(d => ws[d])).toFixed(1)}kg` : '-'}</b><small class="num">${wd.length > 1 ? `${wDiff > 0 ? '+' : ''}${wDiff.toFixed(1)}kg` : ''}</small></div>
+        ${wd.length > 1 ? `<div class="hb-meta num">${formatShortDate(wd[0])} ${ws[wd[0]].toFixed(1)}kg에서 ${formatShortDate(wd[wd.length - 1])} ${ws[wd[wd.length - 1]].toFixed(1)}kg</div>` : ''}
+        ${own.some(h => courseOf(h)) ? `<div class="rc-h">공부 진도 (전체)</div>${studyKeys(own).map(k => `<div class="rc-row"><span>${STUDY[k].name}</span><b class="num">${doneLessons(k)}과</b><small class="num">${STUDY[k].lessons.length}과 중</small></div>`).join('')}` : ''}
+      </div></div>`;
+  }
+  function studyKeys(own) {
+    const keys = [];
+    own.forEach(h => { const c = courseOf(h); (c === 'lang' ? ['ja', 'en'] : c ? [c] : []).forEach(k => { if (!keys.includes(k)) keys.push(k); }); });
+    return keys;
+  }
+  function legendHtml(pick) {
+    return `<div class="rc-leg">${pick === 'all' ? '적음 <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i> 많음 (4번 이상)' : '<i class="lv4"></i> 한 날'}<span style="margin-left:10px;">가로줄은 쉬는 날</span></div>`;
+  }
+  function yearHtml(data, pick, today) {
+    const e = escapeHtml;
+    const y = recView.year;
+    const a = `${y}-01-01`;
+    const b = `${y}-12-31`;
+    const c = countIn(data, pick, a, b);
+    const day0 = new Date(y, 0, 1).getDay();
+    const total = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 86400000);
+    const all = Array.from({ length: total }, (_, i) => addDays(a, i));
+    const col = i => Math.floor((i + day0) / 7) + 1;
+    const cells = all.map((d, i) => `<i style="grid-column:${col(i)};grid-row:${(i + day0) % 7 + 2}" data-rc-day="${d}" class="${d > today ? 'fut' : `lv${levelOf(data.map[d], pick)}`} ${data.off[d] ? 'off' : ''} ${d === habitDay() ? 'now' : ''}"></i>`).join('');
+    const months = all.map((d, i) => d.endsWith('-01') ? `<span class="mo num" style="grid-column:${col(i) + (i && (i + day0) % 7 ? 1 : 0)};grid-row:1">${Number(d.slice(5, 7))}월</span>` : '').join('');
+    const ws = dailyWeights();
+    const mm = Array.from({ length: 12 }, (_, i) => {
+      const p = `${y}-${String(i + 1).padStart(2, '0')}`;
+      return { n: countIn(data, pick, `${p}-01`, `${p}-31`).n, w: avg(Object.keys(ws).filter(d => d.startsWith(p)).map(d => ws[d])) };
+    });
+    const years = [];
+    const firsts = Object.keys(data.map).concat(Object.keys(ws)).sort();
+    for (let k = Number(today.slice(0, 4)); firsts.length && k >= Number(firsts[0].slice(0, 4)); k--) years.push(k);
+    return `
+      <div class="rc-head num">${c.n ? `${c.days}일 동안 ${c.n}번 했습니다` : '아직 기록이 없습니다'}</div>
+      <div class="rc-sub">${pick === 'all' ? '많이 한 날일수록 색이 진합니다' : '한 날에 색이 찹니다'}</div>
+      <div class="heat-wrap" id="heatWrap"><div class="heat" role="img" aria-label="${y}년 달력. ${c.days}일 동안 ${c.n}번">${months}${cells}</div></div>
+      <div class="rc-detail num" aria-live="polite">${recView.day && recView.day.startsWith(String(y)) ? e(dayText(recView.day, data, pick)) : '칸을 누르면 그날 한 일이 나옵니다.'}</div>
+      ${legendHtml(pick)}
+      <div class="rc-two"><div><div class="rc-h">월별 횟수</div>${barSvg(mm.map(x => x.n), pick)}</div>
+      <div><div class="rc-h">월별 평균 체중 (kg)</div>${weightSvg(mm.map(x => x.w))}</div></div>
+      <div class="rc-h">연도별 비교</div>
+      <table class="rc-table num"><thead><tr><th scope="col">연도</th><th scope="col">운동</th><th scope="col">루틴</th><th scope="col">평균 체중</th></tr></thead><tbody>${years.map(k => {
+        const A = `${k}-01-01`;
+        const B = `${k}-12-31`;
+        const wk = countIn(data, 'workout', A, B).n;
+        const w = avg(Object.keys(ws).filter(d => d >= A && d <= B).map(d => ws[d]));
+        return `<tr><td>${k}년</td><td>${wk}번</td><td>${countIn(data, 'all', A, B).n - wk}번</td><td>${w ? `${w.toFixed(1)}kg` : '-'}</td></tr>`;
+      }).join('')}</tbody></table>
+      ${firsts.length && firsts[0].slice(5) !== '01-01' ? `<div class="hb-meta num">${Number(firsts[0].slice(0, 4))}년은 ${dayLabel(firsts[0]).md}부터의 기록입니다.</div>` : ''}`;
+  }
+  const RX = i => 14 + i * 28;
+  function monthAxis(y) { return Array.from({ length: 12 }, (_, i) => `<text x="${RX(i)}" y="${y}" text-anchor="middle" font-size="11" fill="#8b93a7">${i + 1}</text>`).join(''); }
+  function barSvg(v, pick) {
+    const max = Math.max(1, ...v);
+    const col = pick === 'workout' ? '#2ee6b6' : '#fb923c';
+    return `<svg viewBox="0 0 336 120" width="100%" role="img" aria-label="월별 횟수: ${v.map((n, i) => `${i + 1}월 ${n}번`).join(', ')}">${v.map((n, i) => n ? `<rect x="${RX(i) - 8}" y="${(96 - n / max * 72).toFixed(1)}" width="16" height="${(n / max * 72).toFixed(1)}" rx="3" fill="${col}"/><text x="${RX(i)}" y="${(90 - n / max * 72).toFixed(1)}" text-anchor="middle" font-size="11" fill="#eef1f6">${n}</text>` : '').join('')}<line x1="0" x2="336" y1="96.500" y2="96.500" stroke="#333a4d"/>${monthAxis(112)}</svg>`;
+  }
+  function weightSvg(v) {
+    const pts = v.map((w, i) => ({ w, i })).filter(p => p.w > 0);
+    if (!pts.length) return '<div class="hb-meta" style="padding:20px 0;">체중을 기록하면 달마다 평균이 표시됩니다.</div>';
+    const lo = Math.min(...pts.map(p => p.w));
+    const hi = Math.max(...pts.map(p => p.w));
+    const Y = w => hi - lo < 0.05 ? 56 : 84 - (w - lo) / (hi - lo) * 52;
+    return `<svg viewBox="0 0 336 120" width="100%" role="img" aria-label="월별 평균 체중: ${pts.map(p => `${p.i + 1}월 ${p.w.toFixed(1)}kg`).join(', ')}"><line x1="0" x2="336" y1="96.500" y2="96.500" stroke="#333a4d"/><polyline points="${pts.map(p => `${RX(p.i)},${Y(p.w).toFixed(1)}`).join(' ')}" fill="none" stroke="#a78bfa" stroke-width="2"/>${pts.map(p => `<circle cx="${RX(p.i)}" cy="${Y(p.w).toFixed(1)}" r="4" fill="#a78bfa"/><text x="${RX(p.i)}" y="${(Y(p.w) - 9).toFixed(1)}" text-anchor="middle" font-size="10" fill="#eef1f6">${p.w.toFixed(1)}</text>`).join('')}${monthAxis(112)}</svg>`;
+  }
+  onEl('recordsBody', 'click', ev => {
+    const t = ev.target.closest('[data-rc-mode],[data-rc-go],[data-rc-pick],[data-rc-day],#btnRecTrend');
+    if (!t || t.disabled) return;
+    if (t.id === 'btnRecTrend') { tabBtn('Trend').click(); return; }
+    if (t.dataset.rcMode) { recView.mode = t.dataset.rcMode; recView.day = ''; }
+    else if (t.dataset.rcPick) recView.pick = t.dataset.rcPick;
+    else if (t.dataset.rcDay) { if (t.dataset.rcDay > todayISO()) return; recView.day = t.dataset.rcDay; }
+    else {
+      const n = Number(t.dataset.rcGo);
+      recView.day = '';
+      if (recView.mode === 'year') { recView.year += n; if ($id('heatWrap')) $id('heatWrap').remove(); }
+      else { const p = recView.ym.split('-').map(Number); recView.ym = isoOf(new Date(p[0], p[1] - 1 + n, 1)).slice(0, 7); }
+    }
+    renderRecords();
+  });
+  onEl('btnTdRecords', 'click', () => openFromToday(() => { recView = { mode: recView.mode, ym: '', year: 0, pick: 'all', day: '' }; tabBtn('Records').click(); }));
 
   // ---- 공부 화면 ----
   let study = null; // { id: 루틴, course, i }
