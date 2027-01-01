@@ -1326,6 +1326,8 @@
         <div class="field"><label for="habitMin">타이머 (분, 없으면 비움)</label><input type="number" id="habitMin" class="num" min="0" max="180" inputmode="numeric" /></div>
         <div class="field"><label for="habitSlot">언제</label><select id="habitSlot"></select></div>
       </div>
+      <div class="field" style="margin-bottom:14px;"><label for="habitUrl">열 주소 (없으면 비움)</label><input type="url" id="habitUrl" maxlength="1000" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://" />
+        <div class="hb-meta">넣으면 열기 버튼이 생깁니다. 시간도 정했다면 열 때 타이머가 시작됩니다.</div></div>
       <div class="fld-l">하는 요일</div>
       <div class="hb-days" id="habitDays"></div>
       <div class="btn-row">
@@ -1446,7 +1448,7 @@
   const LS_CHECKS = 'wl_checks_v1';
   const LS_GOAL = 'wl_goal_band_v1';
   const LS_INBODY_HIST = 'wl_inbody_history_v1';
-  const APP_BUILD = '20270101g'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
+  const APP_BUILD = '20270101h'; // sw.js의 CACHE_NAME 끝부분과 항상 같게 올린다
   const LS_SYNC = 'wl_sync_v1';
   let onDataSaved = null; // 동기화 초기화 후 연결
 
@@ -7140,6 +7142,19 @@
   const WORK_END = 30;
   const WORKOUT_AT = 31; // 운동은 퇴근 후 7시쯤
   const COURSE_RULES = [['lang', /외국어|일본어|영어/], ['stock', /주식/], ['econ', /경제/]];
+  // 루틴에서 여는 바깥 주소. https 주소만 쓰고, 공개 코드가 아니라 기기와 본인 시트에만 저장한다
+  function safeUrl(u) {
+    const t = String(u || '').trim();
+    if (!t) return '';
+    try { const x = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`); return x.protocol === 'https:' && x.hostname.includes('.') ? x.href : ''; } catch (e) { return ''; }
+  }
+  function openLink(u) {
+    const a = document.createElement('a');
+    a.href = u;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+  }
   function courseOf(h) { const r = COURSE_RULES.find(x => x[1].test(h.name || '')); return r ? r[0] : ''; }
   function weekdayOf(iso) { const p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).getDay(); }
   // 외국어는 월·수·금 일본어, 화·목·토 영어. 일요일은 덜 나간 쪽
@@ -7184,7 +7199,7 @@
         meta = on ? `오늘 완료. ${meta}` : `${c === 'lang' ? `${STUDY[k].name} ` : ''}${i + 1}과 ${STUDY[k].lessons[i].t}`;
       }
       rows.push({ id: h.id, slot: HABIT_SLOTS[h.slot] ? h.slot : 'any', name: h.name, on, t: logT(h.id), own: true, course: c, off: !onDay(h, day) && !on, meta,
-        act: c ? '열기' : h.min && !on && !(habitTimer && habitTimer.id === h.id) ? `${h.min}분` : '', days: h.days });
+        act: c || safeUrl(h.url) ? '열기' : h.link ? '주소 넣기' : h.min && !on && !(habitTimer && habitTimer.id === h.id) ? `${h.min}분` : '', days: h.days });
     });
     return rows;
   }
@@ -7552,6 +7567,7 @@
       <div class="hb-meta num">${C.name} ${study.i + 1}과 / ${C.lessons.length}과${lessonLog(study.course, study.i) ? ', 완료함' : ''}</div>
       <h2 class="st-h">${e(L.t)}</h2>
       ${h.min ? `<button type="button" class="hb-act num" id="stTimer" style="margin:8px 0 16px;">${mine ? '' : `${h.min}분 타이머 시작`}</button>` : '<div style="height:12px;"></div>'}
+      ${safeUrl(h.url) ? '<button type="button" class="hb-act" id="stLink" style="margin:0 0 16px;">저장한 주소 열기</button>' : ''}
       ${isLang ? `
         <div class="st-sec"><p>${e(L.g)}</p></div>
         <div class="st-sec"><h3>따라 말하기</h3>${L.p.map((p, n) => `<div class="st-ph"><button type="button" class="hb-act" data-st-say="${n}" aria-label="${e(p[2])} 듣기">${SPK}</button><div class="hb-main"><div class="o" lang="${C.voice}">${e(p[0])}</div><div class="r">${e(p[1])}</div><div class="m">${e(p[2])}</div></div></div>`).join('')}</div>
@@ -7595,7 +7611,8 @@
     if (!b || !study) return;
     const C = STUDY[study.course];
     const L = C.lessons[study.i];
-    if (b.id === 'stTimer') {
+    if (b.id === 'stLink') openLink(safeUrl(habits.items[study.id].url));
+    else if (b.id === 'stTimer') {
       if (habitTimer && habitTimer.id === study.id) toggleHabitTimer();
       else startHabitTimer(study.id);
       renderStudyTimer();
@@ -7671,6 +7688,15 @@
     } else if (b.dataset.hbAct) {
       const c = courseOf(habits.items[b.dataset.hbAct]);
       if (c) { openFromToday(() => openStudy(b.dataset.hbAct, c === 'lang' ? langOf(day) : c)); return; }
+      const h = habits.items[b.dataset.hbAct];
+      const url = safeUrl(h.url);
+      if (!url && h.link) { openHabitModal(b.dataset.hbAct); $id('habitUrl').focus(); return; }
+      if (url) {
+        if (h.min && !habitTimer && !habitOn(day, b.dataset.hbAct)) startHabitTimer(b.dataset.hbAct);
+        openLink(url);
+        renderToday();
+        return;
+      }
       if (!startHabitTimer(b.dataset.hbAct)) return;
       renderToday();
       $id('habitTimerCard').scrollIntoView({ block: 'nearest' });
@@ -7703,6 +7729,7 @@
     $id('habitSlot').innerHTML = HABIT_ORDER.map(k => `<option value="${k}">${HABIT_SLOTS[k]}</option>`).join('');
     $id('habitName').value = h.name;
     $id('habitMin').value = h.min || '';
+    $id('habitUrl').value = h.url || '';
     $id('habitSlot').value = HABIT_SLOTS[h.slot] ? h.slot : 'any';
     $id('habitDelete').style.display = id ? '' : 'none';
     $id('habitWeekWrap').style.display = id ? '' : 'none';
@@ -7725,7 +7752,10 @@
     if (!name) { showToast('루틴 이름을 입력해 주세요.'); return; }
     const days = Array.from(document.querySelectorAll('#habitDays [aria-pressed="true"]')).map(b => Number(b.dataset.hbWd));
     if (!days.length) { showToast('하는 요일을 하나 이상 골라 주세요.'); return; }
-    putHabit(habitEditId || `h${Date.now().toString(36)}`, { name, min: Math.round(safeNum($id('habitMin').value, 0, 0, 180)), slot: $id('habitSlot').value, days: days.length === 7 ? [] : days });
+    const rawUrl = $id('habitUrl').value.trim();
+    const url = safeUrl(rawUrl);
+    if (rawUrl && !url) { showToast('https://로 시작하는 주소를 넣어 주세요.'); return; }
+    putHabit(habitEditId || `h${Date.now().toString(36)}`, { name, min: Math.round(safeNum($id('habitMin').value, 0, 0, 180)), slot: $id('habitSlot').value, url, days: days.length === 7 ? [] : days });
   }
   onEl('habitDays', 'click', e => { const b = e.target.closest('[data-hb-wd]'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
   onEl('btnHabitAdd', 'click', () => openHabitModal(null));
